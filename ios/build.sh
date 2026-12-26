@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")"
 VER=${NAME:-0.1}; NUM=${CODE:-1}
-if [ "$1" = sim ]; then SDK=iphonesimulator; TARGET=arm64-apple-ios15.0-simulator; APP=out/sim/Runout.app; MORE=-DTESTING
+if [ "$1" = sim ]; then SDK=iphonesimulator; TARGET=$(uname -m)-apple-ios15.0-simulator; APP=out/sim/Runout.app; MORE=-DTESTING
 else SDK=iphoneos; TARGET=arm64-apple-ios15.0; APP=out/Payload/Runout.app; MORE=-Os; fi
 rm -rf "$APP"; mkdir -p "$APP/web"
 xcrun -sdk $SDK clang -target $TARGET -fobjc-arc -fmodules -Wall -Wno-deprecated-declarations $MORE \
