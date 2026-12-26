@@ -1,0 +1,46 @@
+"""The computer version in WebKit, the engine family behind the Mac app's window."""
+import json, os, subprocess, sys, tempfile, time
+from pathlib import Path
+from urllib.request import urlopen
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.webkitgtk.options import Options
+from selenium.webdriver.webkitgtk.service import Service
+PY=os.environ.get('PY',sys.executable); PK=Path(os.environ.get('PK',Path(__file__).resolve().parents[2]/'runout-mac')); T=Path(tempfile.mkdtemp()); H=T/'home'; M=H/'Crate Music'; M.mkdir(parents=True); (T/'data').mkdir(); (T/'data/config.json').write_text(json.dumps({'folder':str(M),'device':'mac-w'}))
+from PIL import Image; Image.new('RGB',(400,400),(200,90,60)).save(T/'c.jpg')
+def song(n,ext,*x):
+  p=M/f'Album/{n}.{ext}'; p.parent.mkdir(exist_ok=True); subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i',f'sine=frequency={200+n*50}:duration=5',*x,'-metadata',f'title=Track {n}','-metadata','artist=Tester','-metadata','album=Album','-metadata',f'track={n}',str(p)],check=True)
+song(1,'mp3'); song(2,'flac'); song(3,'m4a'); song(4,'m4a','-c:a','alac'); song(5,'opus'); song(6,'wav'); import shutil; shutil.copy(T/'c.jpg',M/'Album/cover.jpg'); (M/'Album/1.lrc').write_text('\n'.join(f'[00:0{i}.00]Invented line {i}' for i in range(5)))
+os.environ.update(no_proxy='127.0.0.1,localhost',NO_PROXY='127.0.0.1,localhost')
+env=dict(os.environ,HOME=str(H),CRATE_DATA=str(T/'data'),CRATE_PORT='27202'); lg=open(T/'log','w'); app=subprocess.Popen([PY,str(PK/'runout.py'),'serve'],env=env,stderr=lg); U='http://127.0.0.1:27202/'
+fails=0
+def ok(n,v,i=''):
+  global fails; fails+=not v; print(('ok   ' if v else 'FAIL ')+n,'' if v else i)
+o=Options(); o.binary_location='/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser'; o.add_argument('--automation'); d=webdriver.WebKitGTK(options=o,service=Service('/usr/bin/WebKitWebDriver')); d.set_window_size(1240,830)
+js=lambda s:d.execute_script('return '+s)
+def until(s,t=9):
+  e=time.time()+t
+  while time.time()<e:
+    if js(s): return True
+    time.sleep(.1)
+  return False
+try:
+  d.get(U); ok('page starts in WebKit',until('typeof SONGS!="undefined"&&SONGS.length==6',20)); print(js('navigator.userAgent'))
+  js('(window.ERR=[],addEventListener("error",e=>ERR.push(e.message)),1)'); d.find_element(By.CSS_SELECTOR,'.tile,.spine').click(); time.sleep(.5); d.find_element(By.CSS_SELECTOR,'#view .go').click()
+  ok('MP3 plays',until('P.playing&&nowPos()>800&&P.dur>4500')); d.save_screenshot('/tmp/dshots/wk1.png')
+  d.find_element(By.CSS_SELECTOR,'#mini [data-act=lyrics]').click(); ok('lyrics follow',until('/line [1-4]/.test($("#lyr .on")?.textContent)')); d.save_screenshot('/tmp/dshots/wk2.png')
+  ok('next song starts by itself',until('P.i==1&&P.playing&&nowPos()>500',12),js('JSON.stringify([P.i,P.playing,nowPos()])'))
+  for n,k in ((3,'AAC'),(4,'Apple Lossless'),(5,'Opus'),(6,'WAV')): js(f'ACT.row({{l:"x",i:0}},ROWS.x={{songs:[SONGS.find(s=>s.key.includes("/{n}."))]}})'); ok(k+' plays',until(f'cur().key.includes("/{n}.")&&P.playing&&nowPos()>400&&P.dur>4000'),js('JSON.stringify([P.playing,nowPos(),P.dur])'))
+  js('Native.player("seek","3000")'); ok('seeking',until('nowPos()>=3000&&nowPos()<4900')); js('ACT.toggle()'); time.sleep(.3); a=js('nowPos()'); time.sleep(.4); ok('pausing',js('nowPos()')==a)
+  # a format the browser refuses is asked for again as FLAC
+  js('(window.OLD=HTMLMediaElement.prototype.load,1)'); (M/'Album/7.mka').write_bytes(b''); subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','sine=duration=5','-c:a','ac3','-metadata','title=Odd','-f','matroska',str(T/'x.mka')],check=True)
+  r=urlopen(U+'audio/%d?convert'%js('SONGS.find(s=>s.track==5).id')); ok('conversion on request',r.read(4)==b'fLaC')
+  # the disc beside the lyrics, spinning, in this engine too
+  js('(playSongs([SONGS.find(s=>s.key.includes("/1."))],0,null,false),setLook({now:"vinyl",spin:true}),go("lyrics"),1)'); time.sleep(1.6); A='(()=>{const m=new DOMMatrix(getComputedStyle(document.querySelector(".lyart .rot")).transform);return Math.atan2(m.b,m.a)})()'; x=js(A); time.sleep(.3); ok('record spins beside the lyrics',abs(js(A)-x)>.03); d.save_screenshot('/tmp/dshots/wk-vinyl.png')
+  js('(setSound({auto:true}),1)'); ok('songs can be measured in this engine',until('SONGS.every(s=>MIX[s.key])',25),js('Object.keys(MIX).length')); js('(setLook({now:"covers"}),1)')
+  for p in ('home','library'): js(f'go("{p}")'); time.sleep(.6); d.save_screenshot(f'/tmp/dshots/wk-{p}.png')
+  js('(newDesign([...ALBUMS.values()][0]),1)'); ok('vinyl design draws',until('!!$("#vdc")',5)); time.sleep(.8); d.save_screenshot('/tmp/dshots/wk-design.png'); js('(saveDesign(),1)'); ok('and saves',until('designs().length==1',8)); js('(setLook({now:"vinyl",spin:true}),playSongs([[...ALBUMS.values()][0].songs[0]],0,null,false),go("lyrics"),1)'); time.sleep(1.2); d.save_screenshot('/tmp/dshots/wk-vinyl.png')
+  js('(window.G=0,pack("n",{of:tag(SONGS[0]),x:"hello",m:5,by:"Jo"}).then(takeText).then(v=>{window.G=v}),1)'); ok('a friend’s note opens',until('window.G===true',6)); js('(noteCard(loose()[0].id),1)'); time.sleep(1); d.save_screenshot('/tmp/dshots/wk-card.png')
+  print('errors',js('ERR'))
+finally: d.quit(); app.terminate()
+print(open(T/'log').read()[-400:]); print('FAILED' if fails else 'ALL PASSED')

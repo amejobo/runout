@@ -1,0 +1,117 @@
+package app.crate;
+
+import android.content.Context;
+import android.database.Cursor;
+import android.media.MediaScannerConnection;
+import android.net.Uri;
+import android.os.Environment;
+import android.provider.MediaStore;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Reads the phone's own index of audio files. Files are never modified. */
+final class Library {
+    private static final String[] BASE = { "_id", "title", "artist", "album", "track", "duration", "year", "_data", "date_added", "date_modified", "_size" };
+
+    static String root() { return Environment.getExternalStorageDirectory().getPath() + "/"; }
+    /** True when Runout is limited to its own folder instead of everything on the phone. */
+    static volatile boolean only;
+    /** "Runout Music", or "Crate Music" if it was set up before the app was renamed. */
+    static String own() {
+        String[] in = new File(root() + "Runout Music").list();
+        boolean used = false;
+        if (in != null) for (String n : in) used |= !n.startsWith(".") && !n.equals("Crate");
+        return !used && new File(root() + "Crate Music").isDirectory() ? "Crate Music" : "Runout Music";
+    }
+    static String music() { return root() + (only ? own() : Environment.DIRECTORY_MUSIC) + "/"; }
+
+    /** Switches between the two. Returns false, changing nothing, if the folder can't be made. */
+    static boolean setOnly(Context c, boolean on) {
+        File d = new File(root() + own());
+        if (on && !d.isDirectory() && !d.mkdirs()) return false;
+        Store.prefs(c).edit().putBoolean("only", on).commit();
+        only = on;
+        return true;
+    }
+
+    /** Path relative to the music folder, so the same key works on a computer holding the same folder. */
+    static String key(String path) {
+        if (path.startsWith(music())) return path.substring(music().length());
+        if (path.startsWith(root())) return "../" + path.substring(root().length());
+        return path;
+    }
+
+    static String query(Context c) throws Exception {
+        String[] more = new String[BASE.length + 1];
+        System.arraycopy(BASE, 0, more, 0, BASE.length);
+        more[BASE.length] = "album_artist";
+        Cursor q;
+        try { q = ask(c, more); } catch (RuntimeException e) { q = ask(c, BASE); }
+        JSONArray out = new JSONArray();
+        if (q != null) try {
+            boolean aa = q.getColumnCount() > BASE.length;
+            while (q.moveToNext()) {
+                String path = q.getString(7);
+                if (path == null || q.getLong(5) <= 0 || (only && !path.startsWith(music()))) continue;
+                JSONArray r = new JSONArray();
+                r.put(q.getLong(0)).put(key(path)).put(str(q, 1)).put(str(q, 2)).put(str(q, 3))
+                 .put(aa ? str(q, BASE.length) : "").put(q.getInt(4)).put(q.getLong(5)).put(q.getInt(6)).put(q.getLong(8)).put(q.getLong(9))
+                 .put(Math.round(q.getLong(10) * 8.0 / q.getLong(5)));
+                out.put(r);
+            }
+        } finally { q.close(); }
+        return new JSONObject().put("only", only).put("songs", out).toString();
+    }
+
+    private static Cursor ask(Context c, String[] cols) {
+        return c.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols, "is_music != 0", null, null);
+    }
+
+    private static String str(Cursor q, int i) { String s = q.getString(i); return s == null || s.equals("<unknown>") ? "" : s; }
+
+    /** Finds audio files Android has not indexed yet in Music and Download, and has it index them. */
+    static void scanNew(Context c, boolean quiet, final Runnable done) {
+        Set<String> known = new HashSet<String>();
+        try {
+            Cursor q = c.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, new String[]{ "_data" }, null, null, null);
+            if (q != null) try {
+                while (q.moveToNext()) {
+                    String p = q.getString(0);
+                    if (p == null) continue;
+                    known.add(p);
+                }
+            } finally { q.close(); }
+        } catch (RuntimeException e) { if (!quiet) done.run(); return; }
+        List<String> todo = new ArrayList<String>();
+        for (String p : known) if (!new File(p).exists()) todo.add(p); // deleted files: rescanning drops them
+        walk(new File(music()), known, todo, 0);
+        if (!only) walk(new File(root() + Environment.DIRECTORY_DOWNLOADS), known, todo, 0);
+        if (todo.isEmpty()) { if (!quiet) done.run(); return; }
+        final AtomicInteger left = new AtomicInteger(todo.size());
+        MediaScannerConnection.scanFile(c.getApplicationContext(), todo.toArray(new String[0]), null,
+            new MediaScannerConnection.OnScanCompletedListener() {
+                @Override public void onScanCompleted(String p, Uri u) { if (left.decrementAndGet() == 0) done.run(); }
+            });
+    }
+
+    private static void walk(File dir, Set<String> known, List<String> out, int depth) {
+        File[] fs = dir.listFiles();
+        if (fs == null || depth > 12) return;
+        for (File f : fs) {
+            if (f.getName().startsWith(".")) continue;
+            if (f.isDirectory()) walk(f, known, out, depth + 1);
+            else if (audio(f.getName()) && !known.contains(f.getPath())) out.add(f.getPath());
+        }
+    }
+
+    static boolean audio(String n) {
+        return n.toLowerCase(Locale.ROOT).matches(".*\\.(mp3|m4a|aac|flac|ogg|oga|opus|wav|mka)$");
+    }
+}

@@ -1,0 +1,6 @@
+out/
+*.apk
+*.idsig
+*.keystore
+__pycache__/
+.DS_Store
