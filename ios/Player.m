@@ -24,6 +24,13 @@ enum { NONE, ALL, ONE };
 
 + (Player *)one { static Player *p; static dispatch_once_t o; dispatch_once(&o, ^{ p = [[Player alloc] init]; }); return p; }
 
+#ifdef TESTING
+static NSMutableArray *events; // for the self-test: what happened when, whatever the simulator's speed
+#define NOTE(what) [(events = events ?: [NSMutableArray array]) addObject:@[what, @(index), @((long long)now()), @([self pos])]]
+#else
+#define NOTE(what)
+#endif
+
 static double now(void) { return CACurrentMediaTime() * 1000; }
 static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults]; }
 
@@ -76,7 +83,7 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     if (cur && !counted && (p > 30000 || (d > 0 && p > d / 2))) {
         counted = YES;
         [Store logPlay:[self item:index][@"k"]];
-        js(@"app.played()");
+        js([NSString stringWithFormat:@"(IOS.add(%@),app.played())", [Store json:[Store plays]]]);
     }
     if (cur && next && !chained && !fading) {
         Dict *m = [self plan];
@@ -159,7 +166,7 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     mix = m; synced = 0; nudged = NO;
     old = cur; oldVol = [self gain:index];
     cur = next; index = nextIndex; next = nil;
-    counted = NO; resumeAt = 0;
+    counted = NO; resumeAt = 0; NOTE(@"blend");
     fading = YES; fadeLen = MAX(1, len); fadeAt = now();
     cur.volume = 0; [cur play];
     if ([self rate] != 1) [self speed:[self rate]];
@@ -251,12 +258,13 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
 - (void)start:(NSInteger)i at:(long long)at play:(BOOL)play {
     if (i < 0 || i >= (NSInteger)queue.count) return;
     [self drop];
-    index = i; counted = NO; resumeAt = at; wantPlay = play && [self focus];
+    index = i; counted = NO; resumeAt = at; NOTE(@"open"); wantPlay = play && [self focus]; NOTE(@"session");
     cur = [self make:i];
     if (!cur) { [self failed]; return; }
     if (at > 0 && at < [self length:cur]) cur.currentTime = at / 1000.0;
     if (wantPlay) { if ([cur play]) failures = 0; else { [self failed]; return; } }
-    [self armNext]; [self loadArt]; [self remember]; [self show];
+    NOTE(@"started");
+    [self armNext]; [self loadArt]; [self remember]; [self show]; NOTE(@"ready");
     if (play) [self handOff];
 }
 
@@ -302,11 +310,13 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
 - (void)ended {
     if (next) {
         BOOL started = chained;
+        NOTE(started ? @"end, next booked" : @"end");
         if (fading) [self endFade];
         [self let:cur];
         cur = next; index = nextIndex; next = nil; chained = NO;
         counted = NO; resumeAt = 0;
         if (!started) { cur.currentTime = 0; [cur play]; }
+        NOTE(@"begin");
         [self armNext]; [self loadArt]; [self remember]; [self show]; [self handOff];
         return;
     }
@@ -423,7 +433,12 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     return [@{ @"i": @(index), @"id": [self item:index][@"i"] ?: @0, @"playing": @(wantPlay), @"pos": @([self pos]), @"dur": @([self length:cur]), @"repeat": @(repeat), @"sleep": @((long long)sleepAt) } mutableCopy];
 }
 
-- (NSString *)snapshot { NSMutableDictionary *s = [self state]; s[@"q"] = queue; return [Store json:s]; }
+- (NSString *)snapshot {
+    NSMutableDictionary *s = [self state]; s[@"q"] = queue;
+#ifdef TESTING
+    s[@"events"] = events ?: @[]; s[@"now"] = @((long long)now());
+#endif
+    return [Store json:s]; }
 
 - (void)push { js([NSString stringWithFormat:@"app.state(%@)", [Store json:[self state]]]); }
 

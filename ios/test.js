@@ -3,7 +3,7 @@
   const say = s => webkit.messageHandlers.runout.postMessage(['test', s]), wait = ms => new Promise(r => setTimeout(r, ms));
   let bad = 0; const ok = (n, c, x) => { bad += !c; say(`${c ? 'ok  ' : 'FAIL'} ${n}${c ? '' : '  ' + JSON.stringify(x)}`); };
   const until = async (f, ms = 12000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await f()) return true; } catch {} await wait(100); } return false; };
-  const shot = async n => { await wait(600); say('SHOT ' + n); await wait(2500); };
+  let shots = 0; const shot = async n => { await wait(900); say('SHOT ' + n); const k = 'shot' + ++shots; await until(() => fetch('/shot/' + k).then(r => r.json()), 40000); }; // waits until it's taken
   addEventListener('error', e => ok('no errors', false, `${e.message} ${e.filename}:${e.lineno}`)); addEventListener('unhandledrejection', e => ok('no errors', false, String(e.reason?.stack || e.reason)));
   addEventListener('load', async () => {
     try {
@@ -15,16 +15,20 @@
       for (const s of [a, b, c]) { const r = await fetch('/art/' + s.file), n = (await r.arrayBuffer()).byteLength; ok('cover in ' + s.key, r.ok && n > 2000, [r.status, n]); }
       ok('no cover', (await fetch('/art/' + SONGS.find(s => s.key === 'Lone.wav').file)).status === 404);
       go('library'); await shot('shelf');
-      // playing
-      setSound({ mode: 'off' }); playSongs([a, b, c], 0, null, false); ok('plays', await until(() => P.playing && P.i === 0)); await wait(2500);
-      const real = () => fetch('/api/player').then(r => r.json()); let p = await real(); ok('time moves', p.pos > 1500 && p.pos < 4500, p.pos); ok('length known', Math.abs(p.dur - 14000) < 250, p.dur);
-      openNow(); await shot('player'); send('seek', 11500); await wait(400); p = await real(); ok('seeks', p.pos > 11300 && p.pos < 12800, p.pos);
-      ok('next song by itself', await until(async () => (await real()).i === 1, 5000)); p = await real(); ok('from its start', p.pos < 900 && p.playing, p); ok('play counted', await until(() => plays(a.key) === 1), DB.plays);
-      send('toggle', ''); await wait(400); const p1 = (await real()).pos; await wait(900); p = await real(); ok('pauses', !p.playing && Math.abs(p.pos - p1) < 60, [p1, p]); send('toggle', ''); await wait(700); p = await real(); ok('goes on', p.playing && p.pos > p1 + 200, [p1, p.pos]);
-      send('next', ''); await wait(700); p = await real(); ok('FLAC plays', p.i === 2 && p.playing && p.pos > 200, p); send('prev', ''); await wait(500); ok('back', (await real()).i === 1);
-      setSound({ mode: 'fade', fade: 3000, seam: false }); await wait(300); send('seek', 9500); ok('crossfade starts early', await until(async () => { const q = await real(); return q.i === 2 && q.pos < 1500; }, 4500), await real()); await wait(3500); p = await real(); ok('and carries on', p.i === 2 && p.playing && p.pos > 2500, p); setSound({ mode: 'off' });
+      // playing: judged by the player's own notes, since a busy simulator can stall for seconds
+      const real = () => fetch('/api/player').then(r => r.json()), log = async (from = 0) => (await real()).events.slice(from), count = async () => (await real()).events.length;
+      setSound({ mode: 'off' }); playSongs([a, b, c], 0, null, false); ok('plays', await until(async () => { const q = await real(); return q.playing && q.i === 0 && q.pos > 200; }, 20000), await real());
+      const m1 = await real(); await wait(2000); const m2 = await real(); ok('keeps time', Math.abs((m2.pos - m1.pos) - (m2.now - m1.now)) < 150, [m1.pos, m2.pos, m2.now - m1.now]); ok('length known', Math.abs(m2.dur - 14000) < 250, m2.dur);
+      openNow(); send('seek', 9000); await wait(200); let p = await real(); ok('seeks', p.pos >= 9000 && p.pos < 12500, p.pos);
+      ok('play counted', await until(() => plays(a.key) === 1, 15000), [DB.plays, await real()]);
+      ok('next song by itself', await until(async () => (await log()).some(e => e[0] === 'begin'), 20000), await log()); let L = await log(); const e1 = L.find(e => e[0].startsWith('end')), e2 = L.find(e => e[0] === 'begin'); say('     ' + JSON.stringify(L));
+      ok('without a gap', e1 && e1[0] === 'end, next booked', e1); ok('from its start', e2 && e2[1] === 1 && e2[3] < 1500, e2);
+      send('toggle', ''); await wait(600); const p1 = await real(); await wait(900); const p2 = await real(); ok('pauses', !p2.playing && p1.pos === p2.pos, [p1.pos, p2.pos]); send('toggle', ''); ok('goes on', await until(async () => { const q = await real(); return q.playing && q.pos > p1.pos + 200; }), await real());
+      send('jump', 2); ok('FLAC plays', await until(async () => { const q = await real(); return q.i === 2 && q.playing && q.pos > 200; }), await real()); send('jump', 1); await wait(300); send('seek', 500); send('prev', ''); ok('back', await until(async () => (await real()).i === 0), await real());
+      setSound({ mode: 'fade', fade: 3000, seam: false }); let n0 = await count(); send('jump', 1); await wait(400); send('seek', 9000); ok('crossfade starts early', await until(async () => (await log(n0)).some(e => e[0] === 'blend'), 15000), await log(n0)); L = await log(n0); say('     ' + JSON.stringify(L)); ok('and carries on', await until(async () => { const q = await real(); return q.i === 2 && q.playing && q.pos > 3200; }), await real());
+      setSound({ mode: 'off' }); send('jump', 0); await wait(500); await shot('player');
       // the parts that differ between browsers
-      await wait(300); send('jump', 0); await wait(500); ACT.lyrics({}); ok('lyrics from the .lrc', await until(() => LY.lines?.length === 3), LY); await shot('lyrics');
+      ACT.lyrics({}); ok('lyrics from the .lrc', await until(() => LY.lines?.length === 3), LY); await shot('lyrics');
       const name = await Native.addCover(jpeg(Object.assign(document.createElement('canvas'), { width: 60, height: 60 }))); ok('saves a picture', /^c[0-9a-f]{16}$/.test(name) && (await fetch('/art/' + name)).ok, name);
       const m = await pack('n', { of: tag(b), x: 'hello', m: 5, by: 'Jo' }); ok('messages', m.startsWith('runout1n') && await takeText(m) && loose()[0]?.k === b.key, m);
       DB.likes[a.key] = { on: 1, u: Date.now() }; save(true); await wait(900); ok('saved to the folder', (await fetch('/api/data').then(r => r.json())).filter(d => d.likes?.[a.key]).length === 2);

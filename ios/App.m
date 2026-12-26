@@ -54,6 +54,9 @@ void js(NSString *code) {
         for (NSURLQueryItem *q in [NSURLComponents componentsWithURL:u resolvingAgainstBaseURL:NO].queryItems) if ([q.name isEqualToString:@"k"]) k = q.value ?: @"";
         text = [Store lyrics:k];
     }
+#ifdef TESTING
+    else if ([p hasPrefix:@"/shot/"]) text = [[NSFileManager defaultManager] fileExistsAtPath:[NSTemporaryDirectory() stringByAppendingPathComponent:p.lastPathComponent]] ? @"true" : @"false";
+#endif
     if (text) return [text dataUsingEncoding:NSUTF8StringEncoding];
     if ([p hasPrefix:@"/art/"]) { *type = @"image/jpeg"; *cache = @"max-age=31536000"; return [Library art:[p substringFromIndex:5]]; }
     if ([p hasPrefix:@"/audio/"]) { // only for measuring loudness and tempo; playing is Player's job
