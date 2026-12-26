@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 JS=open('/home/claude/crate/ios/ios.js').read(); fails=0
 def ok(n,c,x=''):
     global fails; fails+=not c; print('ok  ' if c else 'FAIL',n,'' if c else x)
-def fake(info): return "window.SENT=[];window.webkit={messageHandlers:{runout:{postMessage:async a=>{SENT.push(a);return a[0]==='addCover'?'c0123456789abcdef':true}}}};window.IOS="+json.dumps(info)+";\n"+JS
+def fake(info): return "window.SENT=[];window.webkit={messageHandlers:{runout:{postMessage:async a=>{if(a[0]!=='tint')SENT.push(a);return a[0]==='addCover'?'c0123456789abcdef':true}}}};window.IOS="+json.dumps(info)+";\n"+JS
 with sync_playwright() as pw:
   b=pw.chromium.launch(); I={'device':'iphone-ab12','plays':[[7,songs[0][1],1760000000000],[8,songs[1][1],1760000100000]],'folder':'Runout','own':True,'ipad':False}
   def page(info):
