@@ -358,8 +358,9 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
 - (void)seek:(long long)p {
     [self unchain];
     p = MAX(0, p); resumeAt = p;
+    [cur pause]; // moved while running, it gives the wrong time for a while
     if (cur) cur.currentTime = MIN(p / 1000.0, MAX(0, cur.duration - .05));
-    if (wantPlay && cur && !cur.playing) [cur play];
+    if (wantPlay) [cur play];
     [self remember]; [self show];
 }
 

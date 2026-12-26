@@ -149,6 +149,10 @@ void js(NSString *code) {
     else if ([cmd isEqualToString:@"shareText"]) [self share:arg(1)];
     else if ([cmd isEqualToString:@"add"]) [self pick:NO];
     else if ([cmd isEqualToString:@"folder"]) { if ([arg(1) isEqualToString:@"own"]) [self use:nil]; else [self pick:YES]; }
+    else if ([cmd isEqualToString:@"tint"]) { // the strip behind the clock follows the page
+        NSArray *c = a.count > 1 && [a[1] isKindOfClass:[NSArray class]] ? a[1] : @[];
+        if (c.count == 3) self.view.backgroundColor = [UIColor colorWithRed:[c[0] doubleValue] / 255 green:[c[1] doubleValue] / 255 blue:[c[2] doubleValue] / 255 alpha:1];
+    }
     else if ([cmd isEqualToString:@"log"]) NSLog(@"Runout page: %@", arg(1));
     else if ([cmd isEqualToString:@"addCover"]) {
         dispatch_async(back, ^{
