@@ -57,13 +57,14 @@ final class Library {
         JSONArray out = new JSONArray();
         if (q != null) try {
             boolean aa = q.getColumnCount() > BASE.length;
+            long until = System.currentTimeMillis() + 1500; // the rest are read next time
             while (q.moveToNext()) {
                 String path = q.getString(7);
                 if (path == null || q.getLong(5) <= 0 || (only && !path.startsWith(music()))) continue;
                 JSONArray r = new JSONArray();
                 r.put(q.getLong(0)).put(key(path)).put(str(q, 1)).put(str(q, 2)).put(str(q, 3))
                  .put(aa ? str(q, BASE.length) : "").put(q.getInt(4)).put(q.getLong(5)).put(q.getInt(6)).put(q.getLong(8)).put(q.getLong(9))
-                 .put(Math.round(q.getLong(10) * 8.0 / q.getLong(5)));
+                 .put(Math.round(q.getLong(10) * 8.0 / q.getLong(5))).put(Advisory.of(path, q.getLong(9), until));
                 out.put(r);
             }
         } finally { q.close(); }

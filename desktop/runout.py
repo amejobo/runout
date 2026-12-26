@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE / "vendor"))
 import mutagen  # noqa: E402
 import lookup  # noqa: E402
 
-VERSION = "2.2.2"
+VERSION = "2.3"
 MAC = sys.platform == "darwin"
 HOME = Path.home()
 DATA = Path(os.environ.get("CRATE_DATA") or (HOME / "Library/Application Support/Crate" if MAC else Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / "crate"))
@@ -103,6 +103,22 @@ def number(s):
     return int(m.group(1)) if m else 0
 
 
+def advisory(tags):
+    """1 for explicit, 2 for clean, 0 when the file doesn't say."""
+    raw = getattr(tags, "_EasyID3__id3", None) or getattr(tags, "_EasyMP4Tags__mp4", None) or tags
+    try:
+        v = []
+        if hasattr(raw, "getall"):
+            v = [x for f in raw.getall("TXXX") if f.desc.upper() == "ITUNESADVISORY" for x in f.text]
+        else:
+            for k in ("rtng", "----:com.apple.iTunes:ITUNESADVISORY", "itunesadvisory"):
+                v = v or raw.get(k) or []
+        v = v[0] if isinstance(v, list) and v else v
+        return {"1": 1, "4": 1, "2": 2}.get(v.decode() if isinstance(v, bytes) else str(v).strip(), 0)
+    except (AttributeError, KeyError, ValueError, TypeError):
+        return 0
+
+
 def read_song(path, root):
     """One song in the same shape the phone sends, plus whether browsers need it converted."""
     st = path.stat()
@@ -131,7 +147,7 @@ def read_song(path, root):
     convert = path.suffix.lower() in (".aiff", ".aif") or str(getattr(f.info, "codec", "")).lower().startswith("alac")
     return {"tagged": [bool(get("title")), bool(get("artist")), bool(get("album"))],
             "row": [song_id(rel), rel, get("title") or nfc(path.stem), get("artist"), get("album") or nfc(parent), get("albumartist"),
-                    disc * 1000 + track, int(f.info.length * 1000), int(year.group()) if year else 0, int(added), int(st.st_mtime), round(st.st_size * 8 / f.info.length / 1000)],
+                    disc * 1000 + track, int(f.info.length * 1000), int(year.group()) if year else 0, int(added), int(st.st_mtime), round(st.st_size * 8 / f.info.length / 1000), advisory(tags)],
             "convert": convert}
 
 
@@ -186,7 +202,7 @@ class Library:
                 return
             if not self.seen:
                 saved = load(DATA / "index.json", {})
-                if saved.get("folder") == str(self.cfg.folder) and saved.get("v") == 3:
+                if saved.get("folder") == str(self.cfg.folder) and saved.get("v") == 4:
                     with self.lock:
                         for p, (m, s, song) in saved["files"].items():
                             if files.get(p) == (m, s):
@@ -220,7 +236,7 @@ class Library:
                     told = time.time()
                     self.changed()
             self.notes = notes
-            put(DATA / "index.json", json.dumps({"v": 3, "folder": str(root), "files": {p: [s[0], s[1], self.songs.get(p)] for p, s in self.seen.items()}}))
+            put(DATA / "index.json", json.dumps({"v": 4, "folder": str(root), "files": {p: [s[0], s[1], self.songs.get(p)] for p, s in self.seen.items()}}))
         self.changed()
 
     def json(self):
@@ -698,7 +714,7 @@ class Handler(BaseHTTPRequestHandler):
             d = json.loads(body)
             if a.job:
                 a.job.stop = True
-            a.job = lookup.CoverHunt(a, d["albums"]) if d.get("albums") else lookup.Lookup(a, d["songs"], bool(d.get("lyricsOnly"))) if d.get("songs") else None
+            a.job = lookup.CoverHunt(a, d["albums"]) if d.get("albums") else lookup.Lookup(a, d["songs"], bool(d.get("lyricsOnly")), bool(d.get("labelsOnly"))) if d.get("songs") else None
             return self.reply("true")
         if p == "/api/lookup/stop":
             if a.job:

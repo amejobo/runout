@@ -15,6 +15,7 @@ the song, but there's no account, no ads and no subscription. It runs on **Andro
 - **With friends:** send notes, playlists and invitations to listen together as ordinary messages. There's no account and no server.
 - **Long files:** an album kept in one file can have a track list, with next and previous moving through it.
 - **Things to make:** lyric cards, a cover made of all your other covers, and your year in music.
+- **Explicit or clean:** songs show an E or a C, from the file, from Deezer or set by you. Turn the labels off in Settings, or have Runout make a clean version of an album as a playlist.
 - **Tidying up:** edit titles, covers and artist photos, find duplicates and hide songs, all without changing your files.
 
 ## Install

@@ -2,7 +2,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>
 
-// One song: {id, size, mod, added, row: [title, artist, album, albumArtist, disc*1000+track, ms, year, kbps]}, by its path inside the music folder.
+// One song: {id, size, mod, added, row: [title, artist, album, albumArtist, disc*1000+track, ms, year, kbps, 1 explicit or 2 clean]}, by its path inside the music folder.
 static NSMutableDictionary<NSString *, Dict *> *songs;
 static NSMutableDictionary<NSNumber *, NSString *> *byId;
 static NSString *indexed; // the music folder that "songs" describes
@@ -51,7 +51,7 @@ static const int FORMAT = 1; // raise when tags are read differently, so that fi
         for (NSString *k in songs) {
             Dict *s = songs[k]; NSArray *r = s[@"row"];
             if ([r[5] longLongValue] <= 0) continue; // not something this phone can play
-            [out addObject:@[s[@"id"], k, r[0], r[1], r[2], r[3], r[4], r[5], r[6], s[@"added"], s[@"mod"], r[7]]];
+            [out addObject:@[s[@"id"], k, r[0], r[1], r[2], r[3], r[4], r[5], r[6], s[@"added"], s[@"mod"], r[7], r.count > 8 ? r[8] : @0]];
         }
         return [Store json:@{ @"only": @YES, @"songs": out }];
     }
@@ -91,7 +91,7 @@ static const int FORMAT = 1; // raise when tags are read differently, so that fi
             [gone removeObject:k];
             NSNumber *size = v[NSURLFileSizeKey] ?: @0, *mod = @((long long)[v[NSURLContentModificationDateKey] timeIntervalSince1970]);
             Dict *old; @synchronized (self) { old = songs[k]; }
-            if (old && [old[@"size"] isEqual:size] && [old[@"mod"] isEqual:mod]) continue;
+            if (old && [old[@"size"] isEqual:size] && [old[@"mod"] isEqual:mod] && [old[@"row"] count] > 8) continue;
             NSArray *row;
             @autoreleasepool { row = [self read:u size:size.longLongValue]; }
             NSDate *born = v[NSURLCreationDateKey];
@@ -125,6 +125,13 @@ static int numberIn(AVMetadataItem *m) {
     return m.stringValue ? m.stringValue.intValue : m.numberValue.intValue;
 }
 
+/** iTunes keeps its rating in a single byte, which arrives as data or as a number. */
+static int ratingIn(AVMetadataItem *m) {
+    if ([m.value isKindOfClass:[NSNumber class]]) return m.numberValue.intValue;
+    NSData *d = m.dataValue;
+    return d.length ? ((const unsigned char *)d.bytes)[d.length - 1] : 0;
+}
+
 + (NSArray *)read:(NSURL *)u size:(long long)size {
     NSMutableDictionary *t = [NSMutableDictionary dictionary];
     long long ms = 0;
@@ -146,6 +153,8 @@ static int numberIn(AVMetadataItem *m) {
             else if ([k isEqualToString:@"id3/TRCK"] || [k isEqualToString:@"itsk/trkn"]) t[@"track"] = @(numberIn(m));
             else if ([k isEqualToString:@"id3/TPOS"] || [k isEqualToString:@"itsk/disk"]) t[@"disc"] = @(numberIn(m));
             else if ([k isEqualToString:@"id3/TDRC"] || [k isEqualToString:@"id3/TYER"] || [k isEqualToString:@"itsk/%A9day"]) t[@"date"] = text(m.stringValue);
+            else if ([k isEqualToString:@"itsk/rtng"]) t[@"itunesadvisory"] = [NSString stringWithFormat:@"%d", ratingIn(m)];
+            else if ([k isEqualToString:@"id3/TXXX"] && [[m.extraAttributes[AVMetadataExtraAttributeInfoKey] description].uppercaseString isEqualToString:@"ITUNESADVISORY"]) t[@"itunesadvisory"] = text(m.stringValue);
         }
     }
     if (ms <= 0) { // no length in the file's header, or a kind AVAsset won't open: see whether the player can
@@ -153,9 +162,9 @@ static int numberIn(AVMetadataItem *m) {
         ms = (long long)(p.duration * 1000);
     }
     NSString *name = u.lastPathComponent.stringByDeletingPathExtension;
-    int track = [t[@"track"] intValue], disc = [t[@"disc"] intValue];
+    int track = [t[@"track"] intValue], disc = [t[@"disc"] intValue], rated = [t[@"itunesadvisory"] intValue];
     return @[[t[@"title"] length] ? t[@"title"] : name, t[@"artist"] ?: @"", t[@"album"] ?: @"", t[@"albumartist"] ?: @"", @(disc * 1000 + track % 1000), @(ms),
-        @([t[@"date"] intValue]), @(ms > 0 ? (long long)llround(size * 8.0 / ms) : 0)];
+        @([t[@"date"] intValue]), @(ms > 0 ? (long long)llround(size * 8.0 / ms) : 0), @(rated == 1 || rated == 4 ? 1 : rated == 2 ? 2 : 0)];
 }
 
 static uint32_t big(const unsigned char *b, int n) { uint32_t v = 0; while (n--) v = v << 8 | *b++; return v; }

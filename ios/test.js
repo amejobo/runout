@@ -11,6 +11,7 @@
       ok('songs found', await until(() => SONGS.length === 4), typeof SONGS === 'undefined' ? 'no page' : SONGS.map(s => s.key)); await shot('home');
       const by = t => SONGS.find(s => s.title === t), a = by('First light'), b = by('Second wind'), c = by('Third rail');
       for (const [n, s, i] of [['MP3', a, 1], ['M4A', b, 2], ['FLAC', c, 3]]) ok(n + ' tags', s && s.artist === 'The Lamplighters' && s.album === 'Test Pressing' && s.track === i && s.year === 2021 && Math.abs(s.dur - 14000) < 200, s && [s.artist, s.album, s.track, s.year, s.dur]);
+      ok('explicit and clean labels', a?.ex === 'E' && b?.ex === 'E' && c?.ex === 'C', [a?.ex, b?.ex, c?.ex]);
       ok('untagged file', !!SONGS.find(s => s.key === 'Lone.wav'), SONGS.map(s => s.key)); ok('one album', ALBUMS.size === 1, [...ALBUMS.keys()]);
       for (const s of [a, b, c]) { const r = await fetch('/art/' + s.file), n = (await r.arrayBuffer()).byteLength; ok('cover in ' + s.key, r.ok && n > 2000, [r.status, n]); }
       ok('no cover', (await fetch('/art/' + SONGS.find(s => s.key === 'Lone.wav').file)).status === 404);

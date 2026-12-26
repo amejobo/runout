@@ -9,6 +9,16 @@ async function findInfo(songs) {
   await ask('/api/lookup', { songs: songs.map(s => { const e = DB.edits[s.key] || {}; return { key: s.key, title: s.title, artist: s.artist, album: s.album, dur: s.dur, locked: !!(e.title || e.artist || e.album || e.ord), hasCover: !!e.cover }; }) });
   pollFix();
 }
+async function findLabels(songs) {
+  FX = { mode: 'run', kind: 'labels', done: 0, total: songs.length }; route().go === 'fix' ? render() : go('fix');
+  await ask('/api/lookup', { labelsOnly: true, songs: songs.map(s => ({ key: s.key, title: s.title, artist: s.artist, album: s.album, dur: s.dur })) });
+  pollFix();
+}
+/** Labels are used right away, like lyrics. One that's already there, from you or from the file, is never replaced. */
+function useLabels(rs) {
+  const n = { E: 0, C: 0 }; for (const r of rs) { const s = BYKEY.get(r.key); if (!r.ex || !s || s.ex || DB.edits[r.key]?.ex) continue; DB.edits[r.key] = { ...DB.edits[r.key], ex: r.ex, u: Date.now() }; n[r.ex]++; }
+  if (n.E + n.C) { save(true); build(); relink(); } return n;
+}
 async function findAlternates(als) {
   FX = { mode: 'run', kind: 'covers', done: 0, total: als.length }; route().go === 'fix' ? render() : go('fix');
   await ask('/api/lookup', { albums: als.map(a => ({ key: a.k, artist: a.artist, album: a.name, titles: a.songs.map(s => s.title) })) });
@@ -50,7 +60,11 @@ async function pollFix() {
     FX = { mode: 'albums', ks, error: s.error, looked: (s.results || []).length, short: s.total - (s.results || []).length };
     route().go === 'fix' ? render() : toast(ks.length ? `Found other covers for ${plural(ks.length, 'album')}` : 'No other covers found'); return;
   }
-  const rs = (s.results || []).filter(r => BYKEY.has(r.key));
+  if (s.kind === 'labels') {
+    const n = useLabels(s.results || []); ask('/api/lookup', {}); FX = { mode: 'idle' }; render(); playerChanged(true);
+    toast((s.error ? 'Couldn’t reach Deezer. ' : '') + (n.E + n.C ? `Labeled ${n.E} explicit and ${n.C} clean` : s.error ? 'Check your internet and try again' : 'No new labels found')); return;
+  }
+  const rs = (s.results || []).filter(r => BYKEY.has(r.key)); useLabels(rs);
   rs.forEach(r => { looked.add(r.key); r.on = r.sure; r.changes = Object.keys(r.set).length > 0; });
   local.set('looked', [...looked]);
   LY = {};
@@ -65,9 +79,13 @@ PAGES.fix = () => {
   if (FX.mode === 'albums') return head + alternates() + '</div>';
   if (FX.mode === 'review') return head + review() + '</div>';
   const fresh = SONGS.filter(s => !looked.has(s.key));
-  return head + `<p style="margin-top:12px">Runout looks up each song’s title, artist and length in Deezer’s catalog, and its lyrics on LRCLIB. You’ll see every suggested title and cover before it’s used. Lyrics are added right away.</p><p class="mute">Your audio files aren’t changed. Everything found syncs to your phone with your music.</p>
-<div class="bts">${fresh.length ? `<button class="btn main" data-act="fix-go" data-new="1">${ico('wand')}Look up ${plural(fresh.length, fresh.length === SONGS.length ? 'song' : 'new song')}</button>` : ''}${fresh.length !== SONGS.length ? `<button class="btn" data-act="fix-go">Look up all ${plural(SONGS.length, 'song')} again</button>` : ''}</div>${others()}</div>`;
+  return head + `<p style="margin-top:12px">Runout looks up each song’s title, artist and length in Deezer’s catalog, and its lyrics on LRCLIB. You’ll see every suggested title and cover before it’s used. Lyrics, and explicit or clean labels, are added right away.</p><p class="mute">Your audio files aren’t changed. Everything found syncs to your phone with your music.</p>
+<div class="bts">${fresh.length ? `<button class="btn main" data-act="fix-go" data-new="1">${ico('wand')}Look up ${plural(fresh.length, fresh.length === SONGS.length ? 'song' : 'new song')}</button>` : ''}${fresh.length !== SONGS.length ? `<button class="btn" data-act="fix-go">Look up all ${plural(SONGS.length, 'song')} again</button>` : ''}</div>${labels()}${others()}</div>`;
 };
+function labels() {
+  const L = SONGS.filter(s => !s.ex && !DB.edits[s.key]?.ex), n = k => SONGS.filter(s => s.ex === k).length; if (!SONGS.length) return '';
+  return `<h2>Explicit and clean labels</h2><p style="margin-bottom:0;max-width:66ch">${n('E')} explicit, ${n('C')} clean, ${L.length} with no label. Runout checks Deezer and the lyrics you have, and labels the songs it’s sure about. If a song could be either, it’s labeled explicit.</p>${L.length ? `<div class="bts"><button class="btn main" data-act="ex-go">Label ${plural(L.length, 'song')}</button></div>` : ''}`;
+}
 function others() {
   const als = shownAlbums(), fresh = als.filter(a => !lookedAl.has(a.k)); if (!als.length) return '';
   return `<h2>Other covers for your albums</h2><p style="margin-bottom:0;max-width:66ch">Finds art from other editions and from each album’s singles, and saves it so you can switch whenever you like. The covers you see now stay until you pick another.</p>
@@ -103,6 +121,7 @@ async function findCovers(q) {
 }
 Object.assign(ACT, {
   'fix-go': d => findInfo(d.new ? SONGS.filter(s => !looked.has(s.key)) : SONGS),
+  'ex-go': () => findLabels(SONGS.filter(s => !s.ex && !DB.edits[s.key]?.ex)),
   'alt-go': d => findAlternates(shownAlbums().filter(a => !d.new || !lookedAl.has(a.k))),
   alt: d => { CV = { al: ALBUMS.get(d.k), files: [], online: null }; setCover(d.v); },
   'fix-stop': () => ask('/api/lookup/stop'),

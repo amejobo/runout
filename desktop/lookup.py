@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 
 DEEZER = os.environ.get("CRATE_DEEZER", "https://api.deezer.com")
 LRCLIB = os.environ.get("CRATE_LRCLIB", "https://lrclib.net")
-AGENT = "Runout/2.2.2 (music player for local files)"
+AGENT = "Runout/2.3 (music player for local files)"
 
 NOISE = re.compile(r"\b(official|video|audio|lyrics?|letra|visuali[sz]er|hd|hq|4k|explicit|mv|m/v|prod\.?|colou?r coded|full song|free download|con letra|video ?clip|music video)\b", re.I)
 VERSIONS = {"live": r"\b(live|en vivo|ao vivo|unplugged)\b", "remix": r"\b(remix|rmx|mashup|bootleg)\b", "acoustic": r"\b(acoustic|ac[uú]stic[oa])\b", "instrumental": r"\b(instrumental|karaoke|backing track)\b",
@@ -41,6 +41,16 @@ def plain(s):
 
 def tidy_artist(s):
     return re.sub(r"\s*-\s*topic$|\s*vevo$|\s+official$", "", s or "", flags=re.I).strip()
+
+
+# Words that make a song explicit wherever it's sold, in English and Spanish.
+SWEARS = re.compile(r"\b(\w*fuck\w*|(bull|horse)?shit(s|ty|tin|ting|ted|head|heads|hole)?|bitch\w*|nigg(a|er)[sz]?|cunts?|puss(y|ies)|put[oa]s?|mierdas?|vergas?|cabr[oó]n(es|as?)?|pendej[oa]s?|chinga\w*|culer[oa]s?)\b", re.I)
+
+
+def label(h):
+    """E or C from a Deezer entry; nothing when they don't know."""
+    n = h.get("explicit_content_lyrics")
+    return "E" if h.get("explicit_lyrics") or n in (1, 4) else "C" if n in (0, 3) else ""
 
 
 def versions(s):
@@ -139,8 +149,10 @@ class Net:
 class Lookup:
     """One batch of songs, looked up in the background."""
 
-    def __init__(self, app, items, lyrics_only=False):
+    def __init__(self, app, items, lyrics_only=False, labels_only=False):
         self.app, self.items, self.lyrics_only = app, items, lyrics_only
+        self.labels_only = labels_only
+        self.kind = "labels" if labels_only else self.kind
         self.net, self.done, self.running, self.stop, self.error = Net(), 0, True, False, ""
         self.results, self.bad, self.albums, self.covers = [None] * len(items), 0, {}, {}
         threading.Thread(target=self.run, daemon=True).start()
@@ -178,14 +190,22 @@ class Lookup:
         path, entry = self.app.lib.by_key(song["key"])
         if not path:
             return None
-        out = {"key": song["key"], "set": {}, "sure": False, "found": False, "lyrics": ""}
+        out = {"key": song["key"], "set": {}, "sure": False, "found": False, "lyrics": "", "ex": ""}
         hit, read, score, off = (None, None, 0, 0) if self.lyrics_only else self.match(song)
         if hit and score >= .62:
             out["found"] = True
             out["sure"] = bool(score >= .86 and off <= 6 and read[0])
-            out["set"] = self.suggest(song, path, entry, hit, read)
+            if not self.labels_only:
+                out["set"] = self.suggest(song, path, entry, hit, read)
+            if out["sure"]:
+                out["ex"] = label(hit)
         artist, title = (hit["artist"]["name"], hit["title"]) if out["sure"] else guesses(song)[0][:2]
-        out["lyrics"] = self.lyrics(song, path, artist, title)
+        if not self.labels_only:
+            out["lyrics"] = self.lyrics(song, path, artist, title)
+        if not self.lyrics_only:  # the words themselves settle it
+            have = self.app.lyrics(song["key"])
+            if SWEARS.search((have.get("synced") or "") + "\n" + (have.get("plain") or "")):
+                out["ex"] = "E"
         return out
 
     def match(self, song):
@@ -201,6 +221,9 @@ class Lookup:
             if hits:
                 s, h, off = max(hits, key=lambda x: x[0])  # the first of equals: Deezer lists the best known first
                 if s > best[2]:
+                    # The explicit and the clean release often look the same from here. When both fit, call it explicit.
+                    if any(label(x) == "E" for v, x, o in hits if v >= s - .05 and o <= max(4, off)):
+                        h = dict(h, explicit_lyrics=True)
                     best = (h, (artist, title, split), s, off)
             if best[2] >= .9:
                 break
