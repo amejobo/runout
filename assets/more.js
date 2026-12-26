@@ -26,7 +26,7 @@ async function sendList(x) {
 }
 function takeForm(text = '') {
   onForm = f => takeText(f.text.value).then(ok => { if (!ok) toast('There’s nothing for Runout in that. Paste the whole message.'); });
-  sheet(`<div class="hd"><div><h2>Add something from a friend</h2><p class="mute">Paste the message they sent: a playlist, a note or an invitation to listen together.${DESK ? '' : ' You can also share it to Runout straight from your chat app.'}</p></div></div><form><textarea name="text" rows="7" required aria-label="Message">${esc(text)}</textarea><button class="btn main">Add</button></form>`, 'note'); $('#sheet textarea').focus();
+  sheet(`<div class="hd"><div><h2>Add something from a friend</h2><p class="mute">Paste the message they sent: a playlist, a note or an invitation to listen together.${DESK || APPLE ? '' : ' You can also share it to Runout straight from your chat app.'}</p></div></div><form><textarea name="text" rows="7" required aria-label="Message">${esc(text)}</textarea><button class="btn main">Add</button></form>`, 'note'); $('#sheet textarea').focus();
 }
 async function takeText(text) {
   const r = await unpack(text); if (!r) return false;
@@ -63,7 +63,7 @@ function editNote(k, init) {
   sheet(`<div class="hd"><div><h2>${k[0] === 'a' ? 'Liner notes' : 'Note'}</h2><p class="mute cut">${at}${esc(name)}</p></div></div>${old.line ? `<div class="nfull"><q>${esc(old.line)}</q></div>` : ''}<form><label>${old.at != null ? 'What about this moment?' : 'Where you found it, who showed you, what it brings back'}<textarea name="text" rows="6" maxlength="6000">${esc(old.text || '')}</textarea></label>${old.made ? `<small class="mute">Written ${stamp(old.made)}</small>` : ''}<button class="btn main">Save</button></form>${DB.notes[k]?.text ? `<div class="bts"><button class="btn" data-act="note-send" data-k="${esc(k)}">${ico('send')}Send to a friend</button>${s && old.at != null ? `<button class="btn" data-act="note-play" data-k="${esc(k)}">${ico('play')}Play from here</button>` : ''}${pinButton(k)}<button class="btn" data-act="note-drop" data-k="${esc(k)}">Remove</button></div>` : ''}`, 'note');
   if (!old.text) $('#sheet textarea').focus();
 }
-const pinButton = k => DESK ? '' : `<button class="btn" data-act="note-pin" data-k="${esc(k)}">${local.get('pinned', '') === k ? 'Unpin from widget' : 'Pin to widget'}</button>`;
+const pinButton = k => !Native.widget ? '' : `<button class="btn" data-act="note-pin" data-k="${esc(k)}">${local.get('pinned', '') === k ? 'Unpin from widget' : 'Pin to widget'}</button>`;
 function noteHere() { const s = cur(); if (!s) return; const at = Math.max(0, Math.round(nowPos())), l = LY.key === s.key && LY.lines?.length && LY.at >= 0 ? LY.lines[LY.at] : null; editNote('n:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { s, at: l ? Math.round(l.t) : at, line: l?.s || '' }); }
 function songNotes(s) {
   const own = noteOf('s:' + s.key), L = notesOn(s.key); if (!own && !L.length && cur() !== s) return editNote('s:' + s.key);

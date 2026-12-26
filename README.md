@@ -40,6 +40,9 @@ python3 ~/Downloads/runout-linux/runout.py install
 ```
 On other distributions, run the installer first: it prints the command for apt or pacman.
 
+### iPhone and iPad (early beta)
+Apple only allows apps from outside its store if you sign them with your own Apple account. [Here's how](docs/iphone.md).
+
 ## Share one library between devices
 Runout leaves syncing to [Syncthing](https://syncthing.net), which is free and copies directly between your devices.
 

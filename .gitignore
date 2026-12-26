@@ -1,5 +1,6 @@
 out/
 *.apk
+*.ipa
 *.idsig
 *.keystore
 __pycache__/

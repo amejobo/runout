@@ -267,3 +267,5 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 /* artist photos, tracks inside long files */
 .pb{display:flex;align-items:center;gap:14px;padding:10px var(--pad)}.pb .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .pt{display:block;max-width:100%;color:var(--sun);font-size:14px;min-height:30px;text-align:left}.row .pl{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;padding-right:12px}
+
+.ios{-webkit-touch-callout:none;-webkit-text-size-adjust:100%}.ios body{-webkit-tap-highlight-color:#0000}

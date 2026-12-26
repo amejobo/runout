@@ -1,0 +1,41 @@
+# Builds Runout for iPhone, tries it in a simulator, and puts the app under Releases as "iPhone beta".
+name: iPhone
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'assets/**', '.github/workflows/iphone.yml']
+permissions:
+  contents: write
+concurrency: iphone
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          mkdir -p ios/out
+          { sw_vers; xcodebuild -version; } | tee ios/out/build.log
+          set -o pipefail; CODE=${{ github.run_number }} ios/build.sh 2>&1 | tee -a ios/out/build.log
+      - name: Try it in a simulator
+        id: try
+        continue-on-error: true
+        run: ios/test.sh 2>&1 | tee ios/out/try.log; exit ${PIPESTATUS[0]}
+      - name: Keep the results
+        if: always()
+        run: |
+          mkdir -p /tmp/r && { cp ios/out/*.log /tmp/r/ || true; } && { cp -R ios/out/results/. /tmp/r/ || true; }
+          cd /tmp/r && git init -q -b iphone-results && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "Run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" iphone-results
+      - name: Publish the beta
+        run: |
+          gh release view iphone-beta >/dev/null 2>&1 || gh release create iphone-beta --prerelease --title "iPhone beta" --notes "An early version for iPhone and iPad. Install steps: docs/iphone.md"
+          gh release upload iphone-beta ios/out/Runout.ipa --clobber
+      - name: Say how the test went
+        if: steps.try.outcome == 'failure'
+        run: echo "The self-test found problems. See the iphone-results branch." && exit 1
