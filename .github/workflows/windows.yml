@@ -20,7 +20,7 @@ jobs:
         shell: pwsh
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress | Select-Object -Last 3 }
-          & windows/build.ps1 2>&1 | Tee-Object build.log; if (!(Test-Path windows/out/Runout-Setup.exe)) { exit 1 }
+          $here = Get-Location; & windows/build.ps1 2>&1 | Tee-Object "$here/build.log"; Set-Location $here; if (!(Test-Path windows/out/Runout-Setup.exe)) { exit 1 }
       - uses: actions/upload-artifact@v4
         with: { name: Runout-Setup, path: windows/out/Runout-Setup.exe }
       - name: Try it
