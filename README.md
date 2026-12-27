@@ -65,7 +65,7 @@ These steps go from a computer to an Android phone.
 | Debian, Ubuntu | `sudo apt install syncthing`, then `systemctl --user enable --now syncthing` |
 | Android | [Syncthing-Fork](https://f-droid.org/packages/com.github.catfriend1.syncthingfork/) from F-Droid. The original Android app is discontinued. |
 
-On a computer, Syncthing's controls open in your browser at `http://127.0.0.1:8384`. On the phone, allow it to use your files and to run in the background when it asks.
+On a computer, Syncthing's controls open in your browser at `http://127.0.0.1:8384` (this address always means your own computer, so it's the same for everyone and nobody else can use it to reach yours). On the phone, allow it to use your files and to run in the background when it asks.
 
 ### 2. Pick the folder in Runout on the computer
 Open Runout and press the button that says **Use** and ends in **Runout Music**. That makes the folder, inside your home folder:
