@@ -60,7 +60,7 @@ with sync_playwright() as pw:
   pg.click('[data-how=suggested]'); ok('makes the folder',until(M.is_dir))
   song('F/1 First.mp3','First',1); song('F/2 Second.m4a','Second',2); song('F/3 Third.flac','Third',3); song('F/4 Ñandú.opus','Fourth',4,extra=['-c:a','libopus']); song('F/5.ogg','Fifth',5); song('F/6.wav','Sixth',6); song('F/7.m4a','Lossless',7,extra=['-c:a','alac']); song('F/8.aiff','Eighth',8,extra=['-write_id3v2','1'])
   pg.wait_for_function('SONGS.length==8',timeout=40000); pg.wait_for_timeout(500); ok('songs appear by themselves',True); ok('names and folders right',ev('BYKEY.has("F/4 Ñandú.opus")&&BYKEY.get("F/1 First.mp3").artist=="Niquél & Sons"'))
-  shot('2-home'); by=lambda t:f'SONGS.find(s=>s.title=="{t}")'
+  shot('2-home'); N=dict(First='1 F',Second='2',Third='3',Fourth='4',Fifth='5',Sixth='6',Lossless='7',Eighth='8'); by=lambda t:f'SONGS.find(s=>s.key.startsWith("F/{N[t]}"))'
   for t in ('First','Second','Third','Fourth','Fifth','Sixth','Lossless','Eighth'):
     ev(f'playSongs([{by(t)}],0,null,false)'); 
     try: pg.wait_for_function('P.playing&&P.dur>5000&&nowPos()>300',timeout=12000); g=True
