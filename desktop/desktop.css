@@ -44,17 +44,8 @@ button,label{cursor:pointer}button[disabled]{cursor:default}
 @media (max-width:820px){body{grid-template-columns:76px minmax(0,1fr)}#side h1,#side .sh,#side .sl span:not(.cv):last-child{display:none}#tabs button{font-size:0;gap:0;padding:0 16px}#side .sl>.cv{width:36px}.row .col{display:none}#mini{grid-template-columns:minmax(0,1fr) 260px auto}#mini .r input,#mini .r .ib:not(:first-child){display:none}}
 
 .lypage{min-height:calc(100% + 36px);margin-bottom:-36px;background:var(--c);padding:60px 48px 40vh}.lypage #lyr{font-size:32px;max-width:860px}#lyr>button:hover{color:#fff}
-.fix{padding:0 var(--pad);max-width:1080px}.fix>p{max-width:66ch;margin-bottom:14px}.fix .bts{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
-.fix progress{display:block;width:100%;max-width:520px;height:8px;margin:18px 0 10px;accent-color:var(--sun)}
-.fbar{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--lift)}.fbar span{flex:1}
-.fix h2{margin:26px 0 4px}.fix h2+p{color:var(--mute);margin-bottom:8px}
-.fr{display:grid;grid-template-columns:24px minmax(0,1fr) 52px minmax(0,1.2fr);gap:16px;align-items:center;padding:9px 0;border-bottom:1px solid #1d383e;cursor:pointer}.fr:hover{background:var(--card)}
-.fr input{width:20px;height:20px;accent-color:var(--sun)}.fr .cv{width:52px}.fr div{min-width:0}.fr small{display:block;color:var(--mute);font-size:13px}.fr .new{font-weight:600}.fr .new small{font-weight:400}.fr mark{background:none;color:var(--sun)}
-.fr.no{grid-template-columns:minmax(0,1fr) auto;cursor:default}
-
 #sheet[data-kind=cover]{width:600px}.cvs{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}.cvt>button:first-child:hover .cv{filter:brightness(1.1)}
 
-.alt{padding:16px 0 4px;border-bottom:1px solid #1d383e}.alt h3{font:600 16px Text,sans-serif;margin-bottom:10px}.alt h3 small{font-weight:400;font-size:14px;color:var(--mute);margin-left:10px}.alt .cvs{padding:4px 4px 10px;grid-template-columns:repeat(auto-fill,112px)}
 
 #sheet[data-kind=pull]{width:440px;overflow-x:hidden}
 
@@ -65,3 +56,4 @@ button,label{cursor:pointer}button[disabled]{cursor:default}
 #sheet[data-kind=note]{width:520px}#sheet[data-kind=card]{width:760px}.cgr{height:min(52vh,460px)}.cln button:hover,.rin li button:hover{color:var(--ink)}
 #party{left:auto;right:18px;bottom:100px;width:430px}.lyart .btn{display:inline-flex}
 #party:not([hidden])~#toast{bottom:176px}
+.fr:hover{background:var(--card)}

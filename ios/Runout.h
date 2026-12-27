@@ -19,6 +19,9 @@ typedef NSDictionary<NSString *, id> Dict;
 + (void)writeOwn:(NSString *)name text:(NSString *)text month:(NSString *)month;
 + (NSString *)lyrics:(NSString *)key;
 + (NSString *)addCover:(NSData *)jpeg;
++ (NSString *)waiting;                    // pictures found online, until someone picks them
++ (BOOL)keepCovers:(NSString *)names;     // moves those in with the music
++ (BOOL)saveLyrics:(NSString *)json of:(NSString *)key;
 + (void)logPlay:(NSString *)key;
 + (NSArray *)plays;                       // [[number, key, time], ...] not yet taken by the page
 + (void)tookPlays:(long long)last;

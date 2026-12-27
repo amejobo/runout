@@ -134,7 +134,6 @@
     own: (name, text, month) => post('/api/own/' + name + (month ? '/' + month : ''), text),
     savePicture: (b, name) => post('/api/picture', JSON.stringify({ b, name })),
     addCover: b64 => post('/api/cover', b64),
-    keepCover: c => post('/api/covers', JSON.stringify([c])),
     volume(v) { if (v != null) { vol = v; loud(); set('volume', v); } return vol; }
   };
   chan.onmessage = e => { if (e.data === 'saved') app.resumed(); else if (want) cmds.toggle(); }; // a second window: one plays at a time

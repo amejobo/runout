@@ -236,7 +236,8 @@ static NSData *shrink(CGImageSourceRef src) {
     NSFileManager *fm = [NSFileManager defaultManager];
     if ([name rangeOfString:@"^c[0-9a-f]{16}$" options:NSRegularExpressionSearch].location != NSNotFound) {
         NSString *f = [NSString stringWithFormat:@"covers/%@.jpg", name];
-        return [NSData dataWithContentsOfFile:[[Store shared] stringByAppendingPathComponent:f]] ?: [NSData dataWithContentsOfFile:[[Store priv] stringByAppendingPathComponent:f]];
+        return [NSData dataWithContentsOfFile:[[Store shared] stringByAppendingPathComponent:f]] ?: [NSData dataWithContentsOfFile:[[Store priv] stringByAppendingPathComponent:f]]
+            ?: [NSData dataWithContentsOfFile:[[Store waiting] stringByAppendingPathComponent:f.lastPathComponent]];
     }
     if ([name rangeOfString:@"^\\d+-\\d+$" options:NSRegularExpressionSearch].location == NSNotFound) return nil;
     NSString *dir = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"art"];

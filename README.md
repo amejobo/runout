@@ -1,20 +1,20 @@
 # <img src="docs/icon.svg" width="56" alt=""> Runout
 
-*The runout is the blank ring between the last song on a record and its label, where people scratch little messages.* - some random 
+*The runout is the blank ring between the last song on a record and its label, where people scratch little messages.*
 
-A music player for the files you already own. No account, ads or subscription (i hate those). It functions like a streaming app, with albums, playlists, a queue and lyrics that follow the song. It runs on **Android, Mac, Windows and Linux**, and your devices can share one library through sync ＼(＾▽＾)／
-[How to sync them](#sync-your-music-between-devices)
+A music player for the files you already own. It works like a streaming app, with albums, playlists, a queue and lyrics that follow
+the song, but there's no account, no ads and no subscription. It runs on **Android, Mac, Windows and Linux**, and your devices can share one library. [How to sync them](#sync-your-music-between-devices)
 
 ![Runout on a phone: the shelf, a custom record playing, a note on a lyric, and a vinyl design](docs/phone.png)
 
 ## What it does
-- **Your shelf:** albums stand as books, records or CDs w/ custom colors taken from their covers. **Pull a record** randomly picks one for you.
-- **Playing:** cover can change to a spinning record or CD. Features Crossfade or **Automix**, which matches the tempo of two songs as they change.
+- **Your shelf:** albums stand as books, records or CDs, in colors taken from their covers. **Pull a record** picks one for you.
+- **Playing:** the cover can be a spinning record or CD. Crossfade, or **Automix**, which matches the tempo of two songs as they change.
 - **Vinyl designs:** splatter, marble, contour lines, leaves, your own drawing or picture, for one album or all of them.
 - **Lyrics and notes:** pin a note to a song, an album or a single line. It comes up when the song gets there. Android has a widget for them.
-- **With friends:** send notes, playlists and invitations to listen together as ordinary messages. No account or server needed!
+- **With friends:** send notes, playlists and invitations to listen together as ordinary messages. There's no account and no server.
 - **Long files:** an album kept in one file can have a track list, with next and previous moving through it.
-- **Things to make:** lyric cards, a cover made of all your other covers and your year in music (very original...)
+- **Things to make:** lyric cards, a cover made of all your other covers, and your year in music.
 - **Explicit or clean:** songs show an E or a C, from the file, from Deezer or set by you. Turn the labels off in Settings, or have Runout make a clean version of an album as a playlist.
 - **Tidying up:** edit titles, covers and artist photos, find duplicates and hide songs, all without changing your files.
 
@@ -108,9 +108,9 @@ In Runout on the phone, open **Settings** and choose **Only the Runout Music fol
 - **It copied, but Runout doesn't show it:** make sure Runout is set to the same folder that Syncthing uses, then choose **Settings > Look for new music**.
 
 ## Titles, covers, photos and lyrics
-On a computer, **Find titles, covers and lyrics** looks songs up in Deezer's catalog and on [LRCLIB](https://lrclib.net), and shows you each
-suggested title and cover before using it. Artist photos and the track lists of long files are looked up in Deezer's catalog too, when you ask. It sends the song's title, artist and length. Your audio files are never changed.
-The phone app has no internet permission at all; it gets the results through syncing. Runout isn't affiliated with Deezer or LRCLIB.
+**Find titles, covers and lyrics** looks songs up in Deezer's catalog and on [LRCLIB](https://lrclib.net), and shows you each
+suggested title and cover before using it. Artist photos and the track lists of long files are looked up in Deezer's catalog too, when you ask. It sends the song's title, artist, album and length. Your audio files are never changed.
+It's on the home screen on a computer, and under **Settings** on a phone. Looking things up is the only time Runout goes online, it happens only when you ask, and the phone apps can't reach anything but Deezer and LRCLIB. Runout isn't affiliated with Deezer or LRCLIB.
 
 ## More
 - [How it works, and how to build it](docs/how-it-works.md)

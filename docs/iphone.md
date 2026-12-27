@@ -25,7 +25,6 @@ MP3, M4A, AAC, FLAC, WAV and AIFF work. OGG and Opus don't. Songs from Apple Mus
 
 ## Not there yet
 - Widgets, and sharing a message straight to Runout. Paste it in **Settings > Add something from a friend** instead.
-- Looking up covers, titles, lyrics and artist photos. Runout on a computer does that, and the results sync.
 
 ## Build it yourself
 On a Mac with Xcode, run `ios/build.sh`. `ios/test.sh` tries it in a simulator.

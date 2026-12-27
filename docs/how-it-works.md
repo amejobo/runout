@@ -34,7 +34,8 @@ Deleting works the same way: a two-way sync removes a song everywhere.
 ## Song info
 `desktop/lookup.py` finds titles, albums and covers (Deezer) and lyrics (LRCLIB). It sends a song's title, artist and length.
 Approved titles and albums are saved as edits. Covers go in `Crate/covers`, lyrics in `Crate/lyrics`, inside the music folder,
-so the phone gets them through sync and needs no network access. `test/lookup.py` runs it against stand-ins for both services.
+so other devices get them through sync. `test/lookup.py` runs it against stand-ins for both services.
+Phones do the same in `assets/look.js`, asking through `Net.java` or `App.m`, which refuse any other address. `test/look.py` checks that both reach the same answers.
 
 ## The Mac window
 `desktop/Runout.m` is the app's own window: a web view from macOS around the page `runout.py` serves. The installer compiles it with

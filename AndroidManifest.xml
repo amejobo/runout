@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.crate">
+  <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.WAKE_LOCK"/>
   <application android:label="Runout" android:icon="@mipmap/icon" android:theme="@style/App" android:allowBackup="true" android:hardwareAccelerated="true">
+    <!-- the web view shows only our own page, and has nothing to report to anyone -->
+    <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true"/>
+    <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false"/>
     <activity android:name=".Main" android:exported="true" android:launchMode="singleTask"
       android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|fontScale"
       android:windowSoftInputMode="adjustResize">

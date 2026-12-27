@@ -83,6 +83,7 @@ with sync_playwright() as pw:
   try: pg.wait_for_function('typeof SONGS!=="undefined"&&SONGS.length==1',timeout=15000); g=True
   except Exception: g=False; shot('7-chooser-stuck')
   ok('and the one picked is used',g); ev('fetch("/api/folder",{method:"POST",headers:{"X-Crate":"1"},body:"suggested"})'); pg.wait_for_timeout(500); pg.reload(); pg.wait_for_function('SONGS.length==8',timeout=20000)
+  c=ev('ask("/api/coversearch",{artist:"Daft Punk",album:"Random Access Memories",titles:[]})'); ok('finds covers on the real Deezer',bool(c),c)
   ev('document.fonts.ready.then(()=>true)'); ok('its own typefaces',ev('[...document.fonts].some(f=>f.status=="loaded")')); ev('settings()'); shot('4-settings'); ev('closeSheet()')
   # closing while it plays
   ev(f'playSongs([{by("Third")},{by("First")},{by("Fifth")},{by("Sixth")}],0,null,false)'); pg.wait_for_timeout(2500); close(); pg.wait_for_timeout(2500); ok('closing hides the window',not windows()); a=ev('[P.i,nowPos()]'); shot('5-tray'); pg.wait_for_timeout(8000); z=ev('[P.i,nowPos()]'); ok('and the music goes on to the next song',z[0]>a[0] and ev('P.playing'),(a,z))

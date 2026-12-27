@@ -10,7 +10,7 @@
     takePlays() { const p = plays; plays = []; if (p.length) { seen = p[p.length - 1][0]; say('tookPlays', String(seen)); } return JSON.stringify(p.map(x => [x[1], x[2]])); },
     player: (c, v) => { say('player', c, v); }, save: j => { say('save', j); }, rescan: () => { say('rescan'); },
     own: (n, t, m) => { say('own', n, t, m); }, shareText: t => { say('shareText', t); },
-    addCover: b => say('addCover', b), savePicture: (b, n) => { say('savePicture', b, n); },
+    addCover: b => say('addCover', b), keepCovers: n => say('keepCovers', n), saveLyrics: (k, j) => say('saveLyrics', k, j), savePicture: (b, n) => { say('savePicture', b, n); },
     askPermission() {}, openSettings() {}, only() {}
   };
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { await say('copy', t); } } });

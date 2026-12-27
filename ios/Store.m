@@ -136,7 +136,7 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     }
 }
 
-/** Lyrics found by Runout on a computer, or a .lrc file beside the song. */
+/** Lyrics Runout found, here or on another device, or a .lrc file beside the song. */
 + (NSString *)lyrics:(NSString *)key {
     NSString *n = [[self hash:[key dataUsingEncoding:NSUTF8StringEncoding]] stringByAppendingString:@".json"];
     NSData *d = [NSData dataWithContentsOfFile:[[[self shared] stringByAppendingPathComponent:@"lyrics"] stringByAppendingPathComponent:n]];
@@ -157,6 +157,28 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     NSString *n = [@"c" stringByAppendingString:[self hash:b]], *f = [@"covers/" stringByAppendingFormat:@"%@.jpg", n];
     if ([self put:b at:[[self shared] stringByAppendingPathComponent:f]]) return n;
     return [self put:b at:[[self priv] stringByAppendingPathComponent:f]] ? n : @"";
+}
+
++ (NSString *)waiting { return [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"found"]; }
+
++ (BOOL)keepCovers:(NSString *)names {
+    NSArray *a = [self parse:[names dataUsingEncoding:NSUTF8StringEncoding]];
+    if (![a isKindOfClass:[NSArray class]]) return NO;
+    for (NSString *n in a) {
+        if (![n isKindOfClass:[NSString class]] || [n rangeOfString:@"^c[0-9a-f]{16}$" options:NSRegularExpressionSearch].location == NSNotFound) return NO;
+        NSString *f = [n stringByAppendingString:@".jpg"], *to = [[[self shared] stringByAppendingPathComponent:@"covers"] stringByAppendingPathComponent:f];
+        if ([[NSFileManager defaultManager] fileExistsAtPath:to]) continue;
+        NSData *d = [NSData dataWithContentsOfFile:[[self waiting] stringByAppendingPathComponent:f]];
+        if (!d || ![self put:d at:to]) return NO;
+    }
+    return YES;
+}
+
++ (BOOL)saveLyrics:(NSString *)json of:(NSString *)key {
+    NSData *d = [json dataUsingEncoding:NSUTF8StringEncoding];
+    if (![[self parse:d] isKindOfClass:[NSDictionary class]]) return NO;
+    NSString *n = [[self hash:[key dataUsingEncoding:NSUTF8StringEncoding]] stringByAppendingString:@".json"];
+    return [self put:d at:[[[self shared] stringByAppendingPathComponent:@"lyrics"] stringByAppendingPathComponent:n]];
 }
 
 // ---- plays: logged here, because the page may be asleep when a song finishes

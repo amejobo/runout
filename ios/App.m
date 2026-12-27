@@ -26,11 +26,51 @@ void js(NSString *code) {
     [open addObject:task];
     NSURL *u = task.request.URL;
     if ([u.path isEqualToString:@"/api/player"]) { [self send:[[Player one].snapshot dataUsingEncoding:NSUTF8StringEncoding] type:@"application/json" cache:@"no-store" to:task url:u]; return; }
+    if ([u.path isEqualToString:@"/net"] || [u.path isEqualToString:@"/pic"]) { [self ask:u for:task]; return; }
     dispatch_async(work, ^{
         NSString *type = @"application/json", *cache = @"no-store";
         NSData *d = [self get:u type:&type cache:&cache];
         dispatch_async(dispatch_get_main_queue(), ^{ [self send:d type:type cache:cache to:task url:u]; });
     });
+}
+
+/** The only way out to the internet: asks Deezer or LRCLIB, and nobody else, when the page looks something up.
+    Answers with one line, the status or 0 for no answer, then the text; for a picture, the name it was put away under. */
+- (void)ask:(NSURL *)u for:(id<WKURLSchemeTask>)task {
+    static NSURLSession *net; static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSURLSessionConfiguration *c = [NSURLSessionConfiguration ephemeralSessionConfiguration];
+        c.timeoutIntervalForRequest = 20; c.HTTPAdditionalHeaders = @{ @"User-Agent": @"Runout (music player for local files)" };
+        net = [NSURLSession sessionWithConfiguration:c];
+    });
+    BOOL picture = [u.path isEqualToString:@"/pic"]; NSString *to = @"";
+    for (NSURLQueryItem *q in [NSURLComponents componentsWithURL:u resolvingAgainstBaseURL:NO].queryItems) if ([q.name isEqualToString:@"u"]) to = q.value ?: @"";
+    NSURL *t = [NSURL URLWithString:to];
+    void (^say)(NSString *, NSData *) = ^(NSString *line, NSData *rest) {
+        NSMutableData *d = [[line stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding].mutableCopy;
+        if (rest) [d appendData:rest];
+        dispatch_async(dispatch_get_main_queue(), ^{ [self send:d type:@"text/plain; charset=utf-8" cache:@"no-store" to:task url:u]; });
+    };
+    if (![Files allowed:t picture:picture]) { say(@"404", nil); return; }
+    [[net dataTaskWithURL:t completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+        NSInteger code = [r isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)r).statusCode : 0;
+        if (e || !d || ![Files allowed:r.URL picture:picture] || d.length > 12 << 20) { if (e) NSLog(@"Runout: look up: %@", e); say(@"0", nil); return; }
+        if (code != 200 || !picture) { say([NSString stringWithFormat:@"%ld", (long)code], code == 200 ? d : nil); return; }
+        const unsigned char *b = d.bytes; NSString *n = @"";
+        if (d.length > 4 && b[0] == 0xff && b[1] == 0xd8) {
+            n = [@"c" stringByAppendingString:[Store hash:d]];
+            NSString *dir = [Store waiting];
+            [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+            if (![d writeToFile:[[dir stringByAppendingPathComponent:n] stringByAppendingString:@".jpg"] atomically:YES]) n = @"";
+        }
+        say(@"200", [n dataUsingEncoding:NSUTF8StringEncoding]);
+    }] resume];
+}
+
++ (BOOL)allowed:(NSURL *)u picture:(BOOL)picture {
+    NSString *h = u.host.lowercaseString;
+    if (!h || ![u.scheme isEqualToString:@"https"] || u.port || u.user) return NO;
+    return picture ? [h hasSuffix:@".dzcdn.net"] || [h hasSuffix:@".deezer.com"] : [h isEqualToString:@"api.deezer.com"] || [h isEqualToString:@"lrclib.net"];
 }
 
 - (void)webView:(WKWebView *)w stopURLSchemeTask:(id<WKURLSchemeTask>)task { [open removeObject:task]; }
@@ -154,6 +194,13 @@ void js(NSString *code) {
         if (c.count == 3) self.view.backgroundColor = [UIColor colorWithRed:[c[0] doubleValue] / 255 green:[c[1] doubleValue] / 255 blue:[c[2] doubleValue] / 255 alpha:1];
     }
     else if ([cmd isEqualToString:@"log"]) NSLog(@"Runout page: %@", arg(1));
+    else if ([cmd isEqualToString:@"keepCovers"] || [cmd isEqualToString:@"saveLyrics"]) {
+        dispatch_async(back, ^{
+            BOOL ok = [cmd isEqualToString:@"keepCovers"] ? [Store keepCovers:arg(1)] : [Store saveLyrics:arg(2) of:arg(1)];
+            dispatch_async(dispatch_get_main_queue(), ^{ reply(@(ok), nil); });
+        });
+        return;
+    }
     else if ([cmd isEqualToString:@"addCover"]) {
         dispatch_async(back, ^{
             NSData *d = [[NSData alloc] initWithBase64EncodedString:arg(1) options:NSDataBase64DecodingIgnoreUnknownCharacters];

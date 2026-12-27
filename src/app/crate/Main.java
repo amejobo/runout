@@ -142,6 +142,8 @@ public class Main extends Activity {
                 return ok("application/octet-stream", getContentResolver().openInputStream(android.content.ContentUris.withAppendedId(
                     android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Long.parseLong(p.substring(7)))), "no-store");
             if (p.equals("/api/lyrics")) return json(Store.lyrics(String.valueOf(u.getQueryParameter("k"))));
+            if (p.equals("/net") || p.equals("/pic")) // the page asked to look something up
+                return ok("text/plain", new Net(this, String.valueOf(u.getQueryParameter("u")), p.equals("/pic")), "no-store");
             if (p.equals("/api/player")) return json(Player.snapshot(this));
             String name = p.equals("/") ? "index.html" : p.substring(1);
             String type = name.endsWith(".html") ? "text/html" : name.endsWith(".js") ? "text/javascript"
@@ -227,6 +229,8 @@ public class Main extends Activity {
         @JavascriptInterface public String takeIncoming() { String t = incoming; incoming = ""; return t; }
         @JavascriptInterface public void widget(final String json) { io.execute(new Runnable() { @Override public void run() { NoteWidget.set(Main.this, json); } }); }
         @JavascriptInterface public String addCover(String b64) { return Store.addCover(Main.this, b64); }
+        @JavascriptInterface public boolean keepCovers(String names) { return Store.keepCovers(Main.this, names); }
+        @JavascriptInterface public boolean saveLyrics(String key, String json) { return Store.saveLyrics(key, json); }
         @JavascriptInterface public String takePlays() { return Store.takePlays(Main.this); }
         @JavascriptInterface public String device() { return Store.device(Main.this); }
     }

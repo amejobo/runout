@@ -17,11 +17,12 @@ import java.util.Locale;
 final class Art {
     static final int SIZE = 800;
 
-    /** name is "songId-modified", or "c" and a hash for a cover found by Runout on a computer. Null means no art. */
+    /** name is "songId-modified", or "c" and a hash for a cover someone chose or Runout found. Null means no art. */
     static File file(Context c, String name) throws IOException {
         if (name.matches("c[0-9a-f]{16}")) {
             File s = new File(Store.shared(), "covers/" + name + ".jpg");
             if (!s.isFile()) s = new File(c.getFilesDir(), "covers/" + name + ".jpg");
+            if (!s.isFile()) s = new File(Store.waiting(c), name + ".jpg");
             return s.isFile() ? s : null;
         }
         if (!name.matches("\\d+-\\d+")) return null;

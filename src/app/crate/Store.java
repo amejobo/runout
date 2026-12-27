@@ -73,13 +73,15 @@ final class Store {
         if (!t.renameTo(f)) { t.delete(); throw new IOException("rename " + f); }
     }
 
-    static String read(File f) throws IOException {
+    static String read(File f) throws IOException { return new String(bytes(f), "UTF-8"); }
+
+    static byte[] bytes(File f) throws IOException {
         FileInputStream in = new FileInputStream(f);
         try {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             byte[] buf = new byte[65536]; int n;
             while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
-            return b.toString("UTF-8");
+            return b.toByteArray();
         } finally { in.close(); }
     }
 
@@ -88,9 +90,7 @@ final class Store {
         try {
             byte[] b = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
             if (b.length < 4 || b[0] != (byte) 0xff || b[1] != (byte) 0xd8) return "";
-            byte[] h = java.security.MessageDigest.getInstance("SHA-1").digest(b);
-            StringBuilder n = new StringBuilder("c");
-            for (int i = 0; i < 8; i++) n.append(String.format(Locale.ROOT, "%02x", h[i] & 255));
+            String n = "c" + hash(b);
             File quiet = new File(shared(), ".nomedia"); // keeps covers out of the photo gallery
             try {
                 File d = new File(shared(), "covers");
@@ -103,8 +103,45 @@ final class Store {
                 d.mkdirs();
                 put(new File(d, n + ".jpg"), b);
             }
-            return n.toString();
+            return n;
         } catch (Exception e) { android.util.Log.e("Runout", "cover", e); return ""; }
+    }
+
+    /** The first 16 hex digits of SHA-1: what covers and lyrics are named by, here and on a computer. */
+    static String hash(byte[] b) throws java.security.NoSuchAlgorithmException {
+        byte[] h = java.security.MessageDigest.getInstance("SHA-1").digest(b);
+        StringBuilder n = new StringBuilder();
+        for (int i = 0; i < 8; i++) n.append(String.format(Locale.ROOT, "%02x", h[i] & 255));
+        return n.toString();
+    }
+
+    /** Pictures found online wait here until someone picks them. Android clears it when space runs low. */
+    static File waiting(Context c) { return new File(c.getCacheDir(), "found"); }
+
+    /** Moves covers someone picked in with the music, so other devices get them too. */
+    static boolean keepCovers(Context c, String names) {
+        try {
+            JSONArray a = new JSONArray(names);
+            File d = new File(shared(), "covers"), quiet = new File(shared(), ".nomedia");
+            if (!d.isDirectory() && !d.mkdirs()) return false;
+            if (!quiet.exists()) put(quiet, "");
+            for (int i = 0; i < a.length(); i++) {
+                String n = a.getString(i);
+                if (!n.matches("c[0-9a-f]{16}")) return false;
+                File to = new File(d, n + ".jpg");
+                if (!to.isFile()) put(to, bytes(new File(waiting(c), n + ".jpg")));
+            }
+            return true;
+        } catch (Exception e) { android.util.Log.w("Runout", "keep covers", e); return false; }
+    }
+
+    static boolean saveLyrics(String key, String json) {
+        try {
+            File d = new File(shared(), "lyrics");
+            if (!d.isDirectory() && !d.mkdirs()) return false;
+            put(new File(d, hash(key.getBytes("UTF-8")) + ".json"), new JSONObject(json).toString());
+            return true;
+        } catch (Exception e) { android.util.Log.w("Runout", "save lyrics", e); return false; }
     }
 
     /** Small files each device keeps for the others: loudness, what's playing, when songs were played, lyrics. */
@@ -132,12 +169,10 @@ final class Store {
         }
     }
 
-    /** Lyrics saved by Runout on a computer, or a .lrc file beside the song. */
+    /** Lyrics Runout found, here or on another device, or a .lrc file beside the song. */
     static String lyrics(String key) {
         try {
-            byte[] h = java.security.MessageDigest.getInstance("SHA-1").digest(key.getBytes("UTF-8"));
-            StringBuilder n = new StringBuilder();
-            for (int i = 0; i < 8; i++) n.append(String.format(Locale.ROOT, "%02x", h[i] & 255));
+            String n = hash(key.getBytes("UTF-8"));
             File f = new File(shared(), "lyrics/" + n + ".json");
             if (f.isFile()) return new JSONObject(read(f)).toString();
             String p = key.startsWith("../") ? Library.root() + key.substring(3) : Library.music() + key;

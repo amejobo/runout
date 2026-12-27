@@ -310,14 +310,14 @@ function drawPhotos() {
   const { x, online, busy } = PH, o = shot(x.k), now = o.img || '', y = $('#sheet').scrollTop, saved = o.saved || [];
   const t = (v, c, label, drop) => `<div class="cvt ${v === now ? 'on' : ''}"><button data-act="photo" data-v="${v}" aria-pressed="${v === now}">${cover(c, x.name, 'round')}<small class="cut">${esc(label)}</small></button>${drop && v !== now ? `<button class="ib cvx" data-act="photo-drop" data-v="${v}" aria-label="Remove this photo">${ico('x')}</button>` : ''}</div>`;
   sheet(`<div class="hd"><div><h2>Choose photo</h2><p class="mute cut">${esc(x.name)}</p></div></div><div class="cvs">${t('', x.auto, 'From an album')}${saved.map(c => t(c, c, o.names?.[c] || 'Saved', true)).join('')}</div>
-<div class="bts"><label class="btn fl ${DESK ? '' : 'main'}">${ico('plus')}Add a picture<input type="file" id="phfile" accept="image/*"></label>${DESK && !online ? `<button class="btn main" data-act="photo-find" ${busy ? 'disabled' : ''}>${ico('search')}${busy ? 'Searching…' : 'Find photos online'}</button>` : ''}</div>
+<div class="bts"><label class="btn fl ${DESK ? '' : 'main'}">${ico('plus')}Add a picture<input type="file" id="phfile" accept="image/*"></label>${!online ? `<button class="btn main" data-act="photo-find" ${busy ? 'disabled' : ''}>${ico('search')}${busy ? 'Searching…' : 'Find photos online'}</button>` : ''}</div>
 ${online ? `<form class="cvq"><input name="q" value="${esc(PH.q || x.name)}" aria-label="Artist name" autocomplete="off"><button class="btn" ${busy ? 'disabled' : ''}>${busy ? 'Searching…' : 'Search'}</button></form>${online.length ? `<div class="cvs">${online.filter(p => !saved.includes(p.c)).map(p => t(p.c, p.c, p.label)).join('')}</div>` : busy ? '' : '<p class="mute" style="padding:0 var(--pad) 12px">No photos found. Try another spelling.</p>'}` : ''}
-${DESK ? '' : '<p class="mute" style="padding:4px var(--pad) 8px">Runout on your computer can also find photos online.</p>'}`, 'cover');
+`, 'cover');
   $('#sheet').scrollTop = y; onForm = f => { const q = f.q.value.trim(); if (q) findPhotos(q); };
 }
-const askPhotos = name => fetch('/api/photosearch', { method: 'POST', headers: { 'X-Crate': '1' }, body: JSON.stringify({ name }) }).then(r => r.json()).catch(() => null);
+const askPhotos = name => ask('/api/photosearch', { name }).catch(() => null);
 async function findPhotos(q) { const me = PH; me.busy = true; me.q = q; if (me.online) me.online = []; drawPhotos(); const r = await askPhotos(q); if (PH !== me) return; me.busy = false; me.online = r; if (!r) toast('Couldn’t reach Deezer. Check your internet.'); if (!$('#sheet').hidden && $('#sheet').dataset.kind === 'cover') drawPhotos(); }
-async function usePhoto(v) { const o = PH.online?.find(p => p.c === v); if (o && !(shot(PH.x.k).saved || []).includes(v) && !(await Native.keepCover(v))) return toast('Couldn’t save that photo'); setPhoto(PH.x.k, v, o?.label); photoDone(); }
+async function usePhoto(v) { const o = PH.online?.find(p => p.c === v); if (o && !(shot(PH.x.k).saved || []).includes(v) && !(await keepFound(v))) return toast('Couldn’t save that photo'); setPhoto(PH.x.k, v, o?.label); photoDone(); }
 function photoDone() { save(); render(); if (!$('#sheet').hidden) drawPhotos(); }
 document.addEventListener('change', async e => { if (e.target.id !== 'phfile' || !e.target.files[0]) return; const me = PH, c = await loadPicture(e.target.files[0]); if (!c) return; const v = await Native.addCover(jpeg(c)); if (!v) return toast('Couldn’t save that picture'); bad.delete(v); setPhoto(me.x.k, v, 'Your picture'); if (PH === me) photoDone(); });
 // For everyone at once: only exact names count, and photos you chose stay.
@@ -325,7 +325,7 @@ const noPhoto = () => [...ARTISTS.values()].filter(x => !shot(x.k).img && !shot(
 const photoBar = () => { if (!DESK) return ''; const n = noPhoto().length; return PHR ? `<div class="pb"><button class="btn" data-act="photos-stop">Stop</button><span class="mute" id="phn">Finding photos: ${PHR.i} of ${PHR.n}</span></div>` : n ? `<div class="pb"><button class="btn" data-act="photos-all">${ico('img')}Find photos for ${plural(n, 'artist')}</button></div>` : ''; };
 async function allPhotos() {
   const L = noPhoto(), me = PHR = { i: 0, n: L.length }; let got = 0; render();
-  for (const x of L) { const r = await askPhotos(x.name); if (PHR !== me) break; if (!r) { toast('Couldn’t reach Deezer. Check your internet.'); break; } const p = r.find(p => p.same); if (p && await Native.keepCover(p.c)) { setPhoto(x.k, p.c, p.label); got++; save(); } me.i++; if ($('#phn')) $('#phn').textContent = `Finding photos: ${me.i} of ${me.n}`; }
+  for (const x of L) { const r = await askPhotos(x.name); if (PHR !== me) break; if (!r) { toast('Couldn’t reach Deezer. Check your internet.'); break; } const p = r.find(p => p.same); if (p && await keepFound(p.c)) { setPhoto(x.k, p.c, p.label); got++; save(); } me.i++; if ($('#phn')) $('#phn').textContent = `Finding photos: ${me.i} of ${me.n}`; }
   const done = PHR === me && me.i === me.n; PHR = null; render(); if (done) toast(got ? `Found photos for ${plural(got, 'artist')}` : 'No photos found');
 }
 
@@ -362,7 +362,7 @@ Object.assign(ACT, {
   'photo-drop': d => { const o = shot(PH.x.k); DB.artists[PH.x.k] = { ...o, saved: o.saved.filter(c => c !== d.v), u: Date.now() }; photoDone(); },
   part: d => playPart(BYKEY.get(d.k), +d.i), parts: () => openParts(cur()), 'parts-edit': d => editParts(BYKEY.get(d.k)),
   'parts-mark': () => { const t = $('#sheet textarea'); t.value = (t.value.trim() ? t.value.trimEnd() + '\n' : '') + clock(nowPos()) + ' '; t.focus(); },
-  'parts-find': async (d, e) => { const s = BYKEY.get(d.k); toast('Looking…'); const r = await fetch('/api/tracklist', { method: 'POST', headers: { 'X-Crate': '1' }, body: JSON.stringify({ artist: s.artist, album: s.album, title: s.title, dur: s.dur }) }).then(r => r.json()).catch(() => null); if ($('#sheet').hidden) return; if (!r) return toast('Couldn’t reach Deezer. Check your internet.'); if (!r.length) return toast('No album of that length found. Paste a list instead.'); editParts(s, r.map(p => clock(p[0]) + ' ' + p[1]).join('\n')); toast('Check it, then save'); },
+  'parts-find': async (d, e) => { const s = BYKEY.get(d.k); toast('Looking…'); const r = await ask('/api/tracklist', { artist: s.artist, album: s.album, title: s.title, dur: s.dur }).catch(() => null); if ($('#sheet').hidden) return; if (!r) return toast('Couldn’t reach Deezer. Check your internet.'); if (!r.length) return toast('No album of that length found. Paste a list instead.'); editParts(s, r.map(p => clock(p[0]) + ' ' + p[1]).join('\n')); toast('Check it, then save'); },
   // Next and previous move through the tracks of a long file before leaving it.
   next: () => { const s = cur(), L = s && partsOf(s.key), i = L ? partAt(L, nowPos()) : 0; L && i < L.length - 1 ? seekTo(L[i + 1][0]) : next0(); },
   prev: () => { const s = cur(), L = s && partsOf(s.key), p = nowPos(), i = L ? partAt(L, p) : -1; if (!L || i < 0 || (i === 0 && p - L[0][0] < 3000)) return prev0(); seekTo(p - L[i][0] > 3000 ? L[i][0] : L[i - 1][0]); }

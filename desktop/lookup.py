@@ -1,7 +1,9 @@
 """Finds better titles, albums and covers (Deezer) and lyrics (LRCLIB) for songs in the library.
 
 Only the song's title, artist, album and length are sent. Audio files are never changed: text and covers
-are suggestions the person approves, and lyrics are saved beside the likes and playlists."""
+are suggestions the person approves, and lyrics are saved beside the likes and playlists.
+
+Phones do the same in assets/look.js. Keep the two in step: test/look.py compares them."""
 import difflib, hashlib, json, os, re, ssl, threading, time, unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from urllib.error import HTTPError
@@ -10,7 +12,7 @@ from urllib.request import Request, urlopen
 
 DEEZER = os.environ.get("CRATE_DEEZER", "https://api.deezer.com")
 LRCLIB = os.environ.get("CRATE_LRCLIB", "https://lrclib.net")
-AGENT = "Runout/2.3 (music player for local files)"
+AGENT = "Runout/2.4 (music player for local files)"
 
 NOISE = re.compile(r"\b(official|video|audio|lyrics?|letra|visuali[sz]er|hd|hq|4k|explicit|mv|m/v|prod\.?|colou?r coded|full song|free download|con letra|video ?clip|music video)\b", re.I)
 VERSIONS = {"live": r"\b(live|en vivo|ao vivo|unplugged)\b", "remix": r"\b(remix|rmx|mashup|bootleg)\b", "acoustic": r"\b(acoustic|ac[uú]stic[oa])\b", "instrumental": r"\b(instrumental|karaoke|backing track)\b",
