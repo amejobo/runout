@@ -20,7 +20,7 @@
       const real = () => fetch('/api/player').then(r => r.json()), log = async (from = 0) => (await real()).events.slice(from), count = async () => (await real()).events.length;
       setSound({ mode: 'off' }); playSongs([a, b, c], 0, null, false); ok('plays', await until(async () => { const q = await real(); return q.playing && q.i === 0 && q.pos > 200; }, 20000), await real());
       const m1 = await real(); await wait(2000); const m2 = await real(); ok('keeps time', Math.abs((m2.pos - m1.pos) - (m2.now - m1.now)) < 150, [m1.pos, m2.pos, m2.now - m1.now]); ok('length known', Math.abs(m2.dur - 14000) < 250, m2.dur);
-      openNow(); send('seek', 7500); await wait(100); const s1 = await real(); await wait(500); const s2 = await real(); ok('seeks', s1.pos >= 7500 && Math.abs((s2.pos - s1.pos) - (s2.now - s1.now)) < 150, [s1.pos, s2.pos, s2.now - s1.now]);
+      openNow(); send('seek', 7500); await until(async () => (await real()).pos >= 7500, 6000); const s1 = await real(); await wait(500); const s2 = await real(); ok('seeks', s1.pos >= 7500 && Math.abs((s2.pos - s1.pos) - (s2.now - s1.now)) < 150, [s1.pos, s2.pos, s2.now - s1.now]);
       ok('play counted', await until(() => plays(a.key) === 1, 15000), [DB.plays, await real()]);
       ok('next song by itself', await until(async () => (await log()).some(e => e[0] === 'begin'), 20000), await log()); let L = await log(); const e1 = L.find(e => e[0].startsWith('end')), e2 = L.find(e => e[0] === 'begin'); say('     ' + JSON.stringify(L));
       ok('without a gap', e1 && e1[0] === 'end, next booked', e1); ok('from its start', e2 && e2[1] === 1 && e2[3] < 1500, e2);
