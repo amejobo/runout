@@ -45,7 +45,15 @@ def launch(): subprocess.Popen([str(EXE)],env=env)
 launch(); ok('server starts',until(hello,40)); 
 with sync_playwright() as pw:
   def attach():
-    b=until(lambda:pw.chromium.connect_over_cdp('http://127.0.0.1:9333'),40); pg=until(lambda:next(p for p in b.contexts[0].pages if '47113' in p.url)); pg.wait_for_function('typeof ACT!=="undefined"'); return b,pg
+    seen=[]
+    def go():
+      b=pw.chromium.connect_over_cdp('http://127.0.0.1:9333'); seen[:]=[p.url for c in b.contexts for p in c.pages]
+      pg=next((p for c in b.contexts for p in c.pages if '47113' in p.url),None)
+      if pg: return b,pg
+      b.close()
+    got=until(go,40)
+    if not got: ImageGrab.grab().save(R/'stuck.png'); print('stuck',seen,urlopen('http://127.0.0.1:9333/json').read().decode()); sys.exit(1)
+    got[1].wait_for_function('typeof ACT!=="undefined"'); return got
   b,pg=attach(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); ev=pg.evaluate
   shot=lambda n:(pg.wait_for_timeout(700),ImageGrab.grab().save(R/(n+'.png')))
   ok('one window',len(windows())==1,windows()); shot('1-welcome'); ok('knows it is Windows',ev('DESKTOP.win&&DESKTOP.label')=='Windows PC'); ok('names the folder plainly',str(M) in pg.locator('.welcome').inner_text(),pg.locator('.welcome').inner_text())
