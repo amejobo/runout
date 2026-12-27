@@ -121,6 +121,7 @@
   if (navigator.mediaSession) for (const [k, f] of Object.entries({ play: () => want || cmds.toggle(), pause: () => want && cmds.toggle(), nexttrack: cmds.next, previoustrack: cmds.prev, seekto: e => cmds.seek(e.seekTime * 1000) })) try { navigator.mediaSession.setActionHandler(k, f); } catch {}
 
   const pick = () => new Promise(done => { const w = chrome.webview; w.addEventListener('message', e => done(e.data.picked), { once: true }); w.postMessage('pick'); }); // the Windows app's own window asks
+  if (DESKTOP.win && window.chrome?.webview) { let told = false; setInterval(() => { if (want !== told) { told = want; chrome.webview.postMessage(want ? 'playing' : 'quiet'); } }, 250); } // so closing its window knows whether to keep going
   window.Native = {
     device: () => DESKTOP.device,
     snapshot: async () => ({ ...state(), q }),

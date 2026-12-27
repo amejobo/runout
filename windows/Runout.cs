@@ -62,7 +62,7 @@ class Player : Form {
     readonly NotifyIcon tray = new NotifyIcon();
     string home;
     int port, tries;
-    bool leaving, told;
+    bool leaving, told, playing;
     FormWindowState before = FormWindowState.Normal;
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr w, int what, ref int value, int size);
@@ -139,7 +139,7 @@ class Player : Form {
         c.NewWindowRequested += delegate(object s, CoreWebView2NewWindowRequestedEventArgs a) { a.Handled = true; Outside(a.Uri); };
         c.NavigationCompleted += Loaded;
         c.ProcessFailed += delegate(object s, CoreWebView2ProcessFailedEventArgs a) {
-            if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited || a.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive) c.Navigate(home);
+            if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited || a.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive) { playing = false; c.Navigate(home); }
         };
         c.WebMessageReceived += Asked;
         c.Navigate(home);
@@ -157,9 +157,12 @@ class Player : Form {
     // Only Runout's own page opens in this window; anything else goes to your browser.
     static void Outside(string uri) { if (uri.StartsWith("http://") || uri.StartsWith("https://")) try { Process.Start(uri); } catch (Exception) { } }
 
-    // The page can ask one thing: let someone choose a folder.
+    // The page says whether a song is playing, and can ask one thing: let someone choose a folder.
     void Asked(object s, CoreWebView2WebMessageReceivedEventArgs a) {
-        if (!a.Source.StartsWith(home) || a.WebMessageAsJson != "\"pick\"") return;
+        if (!a.Source.StartsWith(home)) return;
+        string said = a.WebMessageAsJson;
+        if (said == "\"playing\"" || said == "\"quiet\"") { playing = said == "\"playing\""; return; }
+        if (said != "\"pick\"") return;
         BeginInvoke((MethodInvoker)delegate {  // not inside the web view's own call, which a dialog would hold up
             string got = Folders.Pick(Handle);
             web.CoreWebView2.PostWebMessageAsJson("{\"picked\":" + (got == null ? "null" : Quote(got)) + "}");
@@ -229,7 +232,7 @@ class Player : Form {
 
     protected override void OnFormClosing(FormClosingEventArgs e) {
         base.OnFormClosing(e);
-        if (!leaving && e.CloseReason == CloseReason.UserClosing && web.CoreWebView2 != null && web.CoreWebView2.IsDocumentPlayingAudio) {
+        if (!leaving && e.CloseReason == CloseReason.UserClosing && playing) {
             e.Cancel = true;
             Remember();
             before = WindowState;
