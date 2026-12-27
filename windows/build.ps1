@@ -37,5 +37,5 @@ Set-Content "$t\Version.cs" "static class Build { public const string Version = 
 # the installer, with Microsoft's own WebView2 installer for the few computers that lack it
 Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile "$t\WebView2Setup.exe"; Signed "$t\WebView2Setup.exe" 'Microsoft Corporation'
 $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-& $iscc /Q "/DVer=$ver" setup.iss; Check 'installer'
+& $iscc /Q "/DRunoutVersion=$ver" setup.iss; Check 'installer'
 Get-Item "$out\Runout-Setup.exe" | Format-List Name, Length

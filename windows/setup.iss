@@ -1,11 +1,11 @@
 [Setup]
 AppId=app.runout.windows
 AppName=Runout
-AppVersion={#Ver}
-AppVerName=Runout {#Ver}
+AppVersion={#RunoutVersion}
+AppVerName=Runout {#RunoutVersion}
 AppPublisher=amejobo
 AppPublisherURL=https://github.com/amejobo/runout
-VersionInfoVersion={#Ver}
+VersionInfoVersion={#RunoutVersion}
 ; only for the person installing it, so no administrator password
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\Runout
