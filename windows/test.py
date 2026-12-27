@@ -32,7 +32,7 @@ def windows():
   u.EnumWindows(each,0); return out
 def close():
   import ctypes
-  for h in windows(): ctypes.windll.user32.PostMessageW(h,0x10,0,0)
+  for h in windows(): ctypes.windll.user32.PostMessageW(h,0x112,0xF060,0) # what the X button sends
 def install():
   r=subprocess.run([str(W/'out/Runout-Setup.exe'),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',f'/LOG={R/"setup.log"}'],timeout=400); return r.returncode
 ok('installs without an administrator',install()==0 and EXE.exists()); ok('in the Start menu',(Path(os.environ['APPDATA'])/'Microsoft/Windows/Start Menu/Programs/Runout.lnk').exists())
