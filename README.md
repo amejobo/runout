@@ -3,7 +3,7 @@
 *The runout is the blank ring between the last song on a record and its label, where people scratch little messages.*
 
 A music player for the files you already own. It works like a streaming app, with albums, playlists, a queue and lyrics that follow
-the song, but there's no account, no ads and no subscription. It runs on **Android, Mac, Windows and Linux**, and your devices can share one library.
+the song, but there's no account, no ads and no subscription. It runs on **Android, Mac, Windows and Linux**, and your devices can share one library. [How to sync them](#sync-your-music-between-devices)
 
 ![Runout on a phone: the shelf, a custom record playing, a note on a lyric, and a vinyl design](docs/phone.png)
 
@@ -48,14 +48,64 @@ On other distributions, run the installer first: it prints the command for apt o
 ### iPhone and iPad (early beta)
 Apple only allows apps from outside its store if you sign them with your own Apple account. [Here's how](docs/iphone.md).
 
-## Share one library between devices
-Runout leaves syncing to [Syncthing](https://syncthing.net), which is free and copies directly between your devices.
+## Sync your music between devices
+Your songs, likes, playlists, covers, lyrics and labels all live in one folder, `Runout Music`. A free app called
+[Syncthing](https://syncthing.net) keeps that folder the same on each of your devices. It copies straight from one to the other, with no account and
+no cloud storage. Setting it up takes about 10 minutes, once.
 
-1. In Runout on your computer, choose **Use ~/Runout Music** (on Windows, the button that names `Runout Music`). On your phone, open settings and pick **Only the Runout Music folder**.
-2. In Syncthing, share the `Runout Music` folder between them.
+These steps go from a computer to an Android phone.
 
-Songs, likes, playlists, covers and lyrics all travel in that folder. Deleting a song on one device deletes it on the others, so keep a
-backup of anything you can't replace.
+### 1. Install Syncthing on both
+
+| Device | What to install |
+| --- | --- |
+| Windows | [Syncthing Windows Setup](https://github.com/Bill-Stewart/SyncthingWindowsSetup/releases/latest) |
+| Mac | [syncthing-macos](https://github.com/syncthing/syncthing-macos/releases/latest) |
+| Fedora | `sudo dnf install syncthing`, then `systemctl --user enable --now syncthing` |
+| Debian, Ubuntu | `sudo apt install syncthing`, then `systemctl --user enable --now syncthing` |
+| Android | [Syncthing-Fork](https://f-droid.org/packages/com.github.catfriend1.syncthingfork/) from F-Droid. The original Android app is discontinued. |
+
+On a computer, Syncthing's controls open in your browser at `http://127.0.0.1:8384`. On the phone, allow it to use your files and to run in the background when it asks.
+
+### 2. Pick the folder in Runout on the computer
+Open Runout and press the button that says **Use** and ends in **Runout Music**. That makes the folder, inside your home folder:
+
+| Computer | Folder |
+| --- | --- |
+| Windows | `C:\Users\yourname\Runout Music` |
+| Mac | `/Users/yourname/Runout Music` |
+| Linux | `/home/yourname/Runout Music` |
+
+Put your music in it. Folders inside it are fine.
+
+### 3. Introduce the two devices
+1. On the computer, in Syncthing, choose **Actions > Show ID**. A QR code appears.
+2. On the phone, in Syncthing-Fork, open **Devices**, add one, and scan that code.
+3. Within a minute the computer's Syncthing page says a new device wants to connect. Choose **Add Device**, then **Save**.
+
+### 4. Share the folder
+1. On the computer, choose **Add Folder**. For **Folder Label** type `Runout Music`, and for **Folder Path** use the folder from step 2.
+2. In the **Sharing** tab, check your phone. Then choose **Save**.
+3. The phone says a folder is being shared with it. Accept it, and for its place choose `Runout Music` at the top level of the phone's storage. Make that folder if it isn't there.
+4. Leave the folder type on **Send & Receive** on both, so likes and playlists travel both ways.
+
+### 5. Point the phone at it
+In Runout on the phone, open **Settings** and choose **Only the Runout Music folder**. Songs show up as they finish copying.
+
+**To check that it works,** like a song on one device. The heart appears on the other within a minute or so, while both are on and running Syncthing.
+
+**To add another computer,** do steps 1 to 4 again with the new one. **For an iPhone,** see [the iPhone guide](docs/iphone.md#add-music).
+
+### Before you rely on it
+- **Syncing isn't a backup.** Deleting a song on one device deletes it on all of them. Keep a copy somewhere else. Syncthing can also hold on to deleted files:
+  edit the folder, open **File Versioning** and choose **Trash Can**.
+- **Only share it between your own devices.** Sharing it with a friend mixes your likes, playlists and deletions together. To send a friend a playlist or a note, use Runout's own messages.
+
+### If it isn't syncing
+- **The devices don't see each other:** check that Syncthing is running on both and that both are online. On the phone, turn off battery saver, and set Syncthing-Fork's battery use to unrestricted in Android's settings.
+- **It only syncs sometimes:** Syncthing-Fork has run conditions, like only on Wi-Fi or only while charging. Look at those in its settings.
+- **Some songs won't copy to Windows:** Windows doesn't allow `? : " * < > |` in names, or a folder name that ends in a period. Rename those files. Titles inside Runout can still have them.
+- **It copied, but Runout doesn't show it:** make sure Runout is set to the same folder that Syncthing uses, then choose **Settings > Look for new music**.
 
 ## Titles, covers, photos and lyrics
 On a computer, **Find titles, covers and lyrics** looks songs up in Deezer's catalog and on [LRCLIB](https://lrclib.net), and shows you each
