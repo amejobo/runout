@@ -1,0 +1,84 @@
+"""The Windows app from install to uninstall, on a real Windows. Run by the workflow; pictures and a log go to windows/out/results."""
+import json, os, shutil, subprocess, sys, time
+from pathlib import Path
+from urllib.request import Request, urlopen
+from PIL import ImageGrab
+from playwright.sync_api import sync_playwright
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+W=Path(__file__).resolve().parent; R=W/'out/results'; R.mkdir(parents=True,exist_ok=True); L=Path(os.environ['LOCALAPPDATA']); APP=L/'Programs/Runout'; DATA=L/'Runout'; EXE=APP/'Runout.exe'; M=Path.home()/'Runout Music'; FF=str(APP/'tools/ffmpeg.exe')
+fails=0
+def ok(n,v,i=''):
+  global fails; fails+=not v; print(('ok   ' if v else 'FAIL ')+n,'' if v else i,flush=True)
+def until(f,s=20):
+  t=time.time()
+  while time.time()-t<s:
+    try:
+      v=f()
+      if v: return v
+    except Exception: pass
+    time.sleep(.25)
+  return False
+def hello():
+  try: return json.loads(urlopen('http://127.0.0.1:47113/api/hello',timeout=2).read())['crate']
+  except OSError: return None
+running=lambda n:n.lower() in subprocess.run(['tasklist','/fi',f'imagename eq {n}'],capture_output=True,text=True).stdout.lower()
+def windows():
+  import ctypes; from ctypes import wintypes; out=[]; u=ctypes.windll.user32
+  @ctypes.WINFUNCTYPE(ctypes.c_bool,wintypes.HWND,wintypes.LPARAM)
+  def each(h,_):
+    b=ctypes.create_unicode_buffer(99); u.GetWindowTextW(h,b,99)
+    if b.value=='Runout' and u.IsWindowVisible(h): out.append(h)
+    return True
+  u.EnumWindows(each,0); return out
+def close():
+  import ctypes
+  for h in windows(): ctypes.windll.user32.PostMessageW(h,0x10,0,0)
+def install():
+  r=subprocess.run([str(W/'out/Runout-Setup.exe'),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',f'/LOG={R/"setup.log"}'],timeout=400); return r.returncode
+ok('installs without an administrator',install()==0 and EXE.exists()); ok('in the Start menu',(Path(os.environ['APPDATA'])/'Microsoft/Windows/Start Menu/Programs/Runout.lnk').exists())
+def song(rel,title,n,secs=8,extra=()):
+  p=M/rel; p.parent.mkdir(parents=True,exist_ok=True); c=[FF,'-v','error','-y','-f','lavfi','-i',f'sine=frequency={220+n*40}:duration={secs}',*extra]
+  for k,v in dict(title=title,artist='Niquél & Sons',album='Every Format',track=n).items(): c+=['-metadata',f'{k}={v}']
+  subprocess.run(c+[str(p)],check=True)
+env=dict(os.environ,RUNOUT_DEBUG_PORT='9333')
+def launch(): subprocess.Popen([str(EXE)],env=env)
+launch(); ok('server starts',until(hello,40)); 
+with sync_playwright() as pw:
+  def attach():
+    b=until(lambda:pw.chromium.connect_over_cdp('http://127.0.0.1:9333'),40); pg=until(lambda:next(p for p in b.contexts[0].pages if '47113' in p.url)); pg.wait_for_function('typeof ACT!=="undefined"'); return b,pg
+  b,pg=attach(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); ev=pg.evaluate
+  shot=lambda n:(pg.wait_for_timeout(700),ImageGrab.grab().save(R/(n+'.png')))
+  ok('one window',len(windows())==1,windows()); shot('1-welcome'); ok('knows it is Windows',ev('DESKTOP.win&&DESKTOP.label')=='Windows PC'); ok('names the folder plainly',str(M) in pg.locator('.welcome').inner_text(),pg.locator('.welcome').inner_text())
+  pg.click('[data-how=suggested]'); ok('makes the folder',until(M.is_dir))
+  song('F/1 First.mp3','First',1); song('F/2 Second.m4a','Second',2); song('F/3 Third.flac','Third',3); song('F/4 Ñandú.opus','Fourth',4,extra=['-c:a','libopus']); song('F/5.ogg','Fifth',5); song('F/6.wav','Sixth',6); song('F/7.m4a','Lossless',7,extra=['-c:a','alac']); song('F/8.aiff','Eighth',8,extra=['-write_id3v2','1'])
+  pg.wait_for_function('SONGS.length==8',timeout=40000); pg.wait_for_timeout(500); ok('songs appear by themselves',True); ok('names and folders right',ev('BYKEY.has("F/4 Ñandú.opus")&&BYKEY.get("F/1 First.mp3").artist=="Niquél & Sons"'))
+  shot('2-home'); by=lambda t:f'SONGS.find(s=>s.title=="{t}")'
+  for t in ('First','Second','Third','Fourth','Fifth','Sixth','Lossless','Eighth'):
+    ev(f'playSongs([{by(t)}],0,null,false)'); 
+    try: pg.wait_for_function('P.playing&&P.dur>5000&&nowPos()>300',timeout=12000); g=True
+    except Exception: g=False
+    ok('plays '+t,g,ev('[P.playing,P.dur,nowPos()]'))
+  ev('go("album",BYKEY.get("F/1 First.mp3").al.k)'); ev('playSongs(BYKEY.get("F/1 First.mp3").al.songs,0,null,false)'); pg.wait_for_timeout(1500); shot('3-album'); ev('Native.player("seek","7000")')
+  try: pg.wait_for_function('P.i==1&&P.playing&&nowPos()>200',timeout=6000); g=True
+  except Exception: g=False
+  ok('the next song follows',g)
+  ok('measured for Automix and volume',ev('fetch("/pcm/"+SONGS[0].id).then(async r=>r.status==200&&(await r.arrayBuffer()).byteLength>400000)')); ok('nothing left behind',not list((DATA/'cache').glob('.pcm-*')),list((DATA/'cache').glob('.pcm-*')))
+  ev('(()=>{const id=newList("Tést list");DB.lists[id].items=[SONGS[0].key];touch(DB.lists[id])})()'); ok('playlist saved with the music',until(lambda:any('Tést list' in f.read_text('utf-8') for f in (M/'Crate').glob('*.json')),8))
+  ok('and it can be saved while something else reads it',(lambda f:ev('Native.save(JSON.stringify(DB)).then(()=>true)'))(open(next((M/'Crate').glob('*.json')))))
+  other=Path.home()/'Other Müsic'; other.mkdir(exist_ok=True); shutil.copy(M/'F/1 First.mp3',other); ok('another folder',ev('p=>fetch("/api/folder",{method:"POST",headers:{"X-Crate":"1"},body:"path:"+p}).then(r=>r.json())',str(other))); pg.reload(); pg.wait_for_function('SONGS.length==1',timeout=15000); ok('a missing one is refused',ev('fetch("/api/folder",{method:"POST",headers:{"X-Crate":"1"},body:"path:C:\\\\nope"}).then(r=>r.json())') is None)
+  ev('fetch("/api/folder",{method:"POST",headers:{"X-Crate":"1"},body:"suggested"})'); pg.wait_for_timeout(500); pg.reload(); pg.wait_for_function('SONGS.length==8',timeout=20000)
+  ev('document.fonts.ready.then(()=>true)'); ok('its own typefaces',ev('[...document.fonts].some(f=>f.status=="loaded")')); ev('settings()'); shot('4-settings'); ev('closeSheet()')
+  # closing while it plays
+  ev(f'playSongs([{by("Third")},{by("First")},{by("Fifth")},{by("Sixth")}],0,null,false)'); pg.wait_for_timeout(2500); close(); pg.wait_for_timeout(2500); ok('closing hides the window',not windows()); a=ev('[P.i,nowPos()]'); shot('5-tray'); pg.wait_for_timeout(8000); z=ev('[P.i,nowPos()]'); ok('and the music goes on to the next song',z[0]>a[0] and ev('P.playing'),(a,z))
+  launch(); ok('opening it again brings it back',until(lambda:len(windows())==1,10)); time.sleep(1); ok('still one copy',ev('P.playing'))
+  ev('ACT.toggle()'); ok('paused',until(lambda:not ev('P.playing'))); pg.wait_for_timeout(4000); close(); ok('closing while paused quits',until(lambda:not running('Runout.exe'),15)); ok('and the server with it',until(lambda:not hello(),15) and until(lambda:not running('pythonw.exe'),15))
+  print('errors',errs); fails+=len(errs)
+  try: b.close()
+  except Exception: pass
+  launch(); b,pg=attach(); pg.wait_for_function('SONGS.length==8',timeout=20000); ok('remembers the library, and where you were',pg.evaluate('!!cur()&&lists().some(l=>l.name=="Tést list")'))
+  ok('updates while it is open',install()==0 and not running('Runout.exe')); ok('and keeps the library',(DATA/'library.json').exists())
+  subprocess.run([str(EXE),'--quit']); ok('asking a closed app to quit is fine',not running('Runout.exe'))
+u=next(APP.glob('unins*.exe')); launch(); until(hello,30); subprocess.run([str(u),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART']); ok('uninstalls, even while open',until(lambda:not EXE.exists() and not running('Runout.exe'),60)); ok('and leaves your music and library',len(list((M/'F').iterdir()))==8 and (DATA/'library.json').exists())
+for f in (DATA/'log.txt',): 
+  if f.exists(): shutil.copy(f,R/'server.log')
+print('FAILED %d'%fails if fails else 'ALL PASSED'); sys.exit(bool(fails))

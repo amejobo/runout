@@ -120,6 +120,7 @@
   }
   if (navigator.mediaSession) for (const [k, f] of Object.entries({ play: () => want || cmds.toggle(), pause: () => want && cmds.toggle(), nexttrack: cmds.next, previoustrack: cmds.prev, seekto: e => cmds.seek(e.seekTime * 1000) })) try { navigator.mediaSession.setActionHandler(k, f); } catch {}
 
+  const pick = () => new Promise(done => { const w = chrome.webview; w.addEventListener('message', e => done(e.data.picked), { once: true }); w.postMessage('pick'); }); // the Windows app's own window asks
   window.Native = {
     device: () => DESKTOP.device,
     snapshot: async () => ({ ...state(), q }),
@@ -127,7 +128,7 @@
     takePlays() { const p = localStorage.getItem('mac-plays') || '[]'; localStorage.removeItem('mac-plays'); return p; },
     save: j => post('/api/save', j).then(ok => { app.saved(ok); chan.postMessage('saved'); }),
     rescan: () => post('/api/rescan').then(() => app.rescanned()),
-    folder: async how => { const r = await post('/api/folder', how); if (r) location.reload(); else if (r === null) toast('Couldn’t open the folder picker. Restart your computer and try again.'); },
+    folder: async how => { if (DESKTOP.win && how === 'choose') { const p = await pick(); if (!p) return; how = 'path:' + p; } const r = await post('/api/folder', how); if (r) location.reload(); else if (r === null) toast('Couldn’t open the folder picker. Restart your computer and try again.'); },
     show: () => post('/api/show'),
     own: (name, text, month) => post('/api/own/' + name + (month ? '/' + month : ''), text),
     savePicture: (b, name) => post('/api/picture', JSON.stringify({ b, name })),

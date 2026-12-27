@@ -4,7 +4,7 @@
   runout.py install   put Runout in ~/Applications (macOS) or the app menu (Linux), then open it
   runout.py open      open it, starting it if needed
   runout.py start     start it without opening a window (what the Mac app does)
-  runout.py serve     run in the foreground (what "open" starts)
+  runout.py serve     run in the foreground (what "open" starts, and what the Windows app does)
 """
 import base64, hashlib, json, mimetypes, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,10 +19,11 @@ import lookup  # noqa: E402
 
 VERSION = "2.3"
 MAC = sys.platform == "darwin"
+WIN = sys.platform == "win32"
 HOME = Path.home()
-DATA = Path(os.environ.get("CRATE_DATA") or (HOME / "Library/Application Support/Crate" if MAC else Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / "crate"))
+DATA = Path(os.environ.get("CRATE_DATA") or (HOME / "Library/Application Support/Crate" if MAC else Path(os.environ.get("LOCALAPPDATA", HOME)) / "Runout" if WIN else Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / "crate"))
 CACHE = DATA / "cache"
-os.environ["PATH"] = os.environ.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin"  # apps don't get the terminal's PATH
+os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", "")] + ([str(HERE.parent / "tools")] if WIN else ["/opt/homebrew/bin", "/usr/local/bin"]))  # apps don't get the terminal's PATH
 PORT = int(os.environ.get("CRATE_PORT", 47113))
 AUDIO = {".mp3", ".m4a", ".aac", ".flac", ".ogg", ".oga", ".opus", ".wav", ".aiff", ".aif", ".mka"}
 TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".flac": "audio/flac", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg", ".wav": "audio/wav", ".mka": "audio/x-matroska"}
@@ -48,7 +49,14 @@ def put(path, data):
         with os.fdopen(fd, "wb") as f:
             f.write(data if isinstance(data, bytes) else data.encode("utf-8"))
         os.chmod(tmp, 0o644)
-        os.replace(tmp, str(path))
+        for n in range(40):
+            try:
+                os.replace(tmp, str(path))
+                break
+            except PermissionError:  # Windows won't replace a file while anything, like Syncthing, has it open
+                if not WIN or n == 39:
+                    raise
+                time.sleep(.05)
     except BaseException:
         os.unlink(tmp)
         raise
@@ -256,9 +264,13 @@ class Library:
 
 # ---------- covers and conversion
 
-def run(*cmd):
+def run(*cmd, slow=False):
+    """Runs a tool out of sight. slow is for work that gives way to everything else."""
+    how = {"creationflags": 0x08000000 | (0x4000 if slow else 0)} if WIN else {}
+    if slow and not WIN:
+        cmd = ("nice", "-n", "15") + cmd
     try:
-        return subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120).returncode == 0
+        return subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, **how).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -357,8 +369,7 @@ def unpack(path):
     """A song as plain samples for measuring: (file, where they start, rate, channels). None if nothing here can read it."""
     fd, tmp = tempfile.mkstemp(prefix=".pcm-", suffix=".wav", dir=str(CACHE))
     os.close(fd)
-    slow = ["nice", "-n", "15"]  # measuring gives way to everything else
-    if run(*slow, "afconvert", "-f", "WAVE", "-d", "LEI16@32000", str(path), tmp) or run(*slow, "ffmpeg", "-v", "error", "-y", "-i", str(path), "-vn", "-ar", "32000", "-c:a", "pcm_s16le", "-f", "wav", tmp):
+    if run("afconvert", "-f", "WAVE", "-d", "LEI16@32000", str(path), tmp, slow=True) or run("ffmpeg", "-v", "error", "-y", "-i", str(path), "-vn", "-ar", "32000", "-c:a", "pcm_s16le", "-f", "wav", tmp, slow=True):
         with open(tmp, "rb") as f:
             head = f.read(12)
             rate = channels = 0
@@ -491,7 +502,7 @@ class App:
             if month:
                 p = self.shared(name, "%s-%s.tsv" % (self.cfg.device, month))
                 p.parent.mkdir(parents=True, exist_ok=True)
-                with p.open("a", encoding="utf-8") as f:
+                with p.open("a", encoding="utf-8", newline="\n") as f:
                     f.write(text)
             else:
                 put(self.shared(name, self.cfg.device + ".json"), text)
@@ -501,6 +512,10 @@ class App:
         if how == "suggested":
             path = suggest()
             path.mkdir(exist_ok=True)
+        elif how.startswith("path:"):  # the Windows app asks in its own window
+            path = Path(how[5:])
+            if not path.is_dir():
+                return None
         else:
             path = pick_folder(self.cfg.folder or HOME)
             if not path:
@@ -612,9 +627,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply("Not found", "text/plain", 404)
         body = f.read_bytes()
         if name == "index.html":
-            info = {"device": self.app.cfg.device, "folder": str(self.app.cfg.folder or ""), "label": "Mac" if MAC else socket.gethostname().split(".")[0], "suggest": str(suggest()).replace(str(HOME), "~"), "other": suggest().is_dir() and suggest() != self.app.cfg.folder, "mac": MAC}
+            info = {"device": self.app.cfg.device, "folder": str(self.app.cfg.folder or ""), "label": "Mac" if MAC else "Windows PC" if WIN else socket.gethostname().split(".")[0], "suggest": str(suggest()) if WIN else str(suggest()).replace(str(HOME), "~"), "other": suggest().is_dir() and suggest() != self.app.cfg.folder, "mac": MAC, "win": WIN}
             body = body.replace(b"/*INFO*/", ("window.DESKTOP=" + json.dumps(info).replace("<", "\\u003c")).encode("utf-8"))
-        kind = {".js": "text/javascript", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json"}.get(f.suffix) or mimetypes.guess_type(name)[0] or "application/octet-stream"
+        kind = {".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json"}.get(f.suffix) or mimetypes.guess_type(name)[0] or "application/octet-stream"
         self.reply(body, kind, 200, "no-cache")
 
     def pcm(self, path):
@@ -626,7 +641,8 @@ class Handler(BaseHTTPRequestHandler):
         tmp, start, rate, channels = got
         try:
             with open(tmp, "rb") as f:
-                os.unlink(tmp)  # gone from the disk as soon as it's been read, whatever happens
+                if not WIN:
+                    os.unlink(tmp)  # gone from the disk as soon as it's been read, whatever happens
                 left = os.fstat(f.fileno()).st_size - start
                 f.seek(start)
                 self.send_response(200)
@@ -636,6 +652,9 @@ class Handler(BaseHTTPRequestHandler):
                 shutil.copyfileobj(f, self.wfile, 262144)
         except OSError:
             self.close_connection = True
+        finally:
+            if WIN:
+                os.unlink(tmp)
 
     def audio(self, path):
         size, start, code = path.stat().st_size, 0, 200
@@ -758,7 +777,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply("false")
             if not os.environ.get("CRATE_QUIET"):
                 try:
-                    subprocess.Popen(["open", "-R", str(f)] if MAC else ["xdg-open", str(out)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.Popen(["open", "-R", str(f)] if MAC else 'explorer /select,"%s"' % f if WIN else ["xdg-open", str(out)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 except OSError:
                     pass
             return self.reply("true")
@@ -786,7 +805,9 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/folder":
             return self.reply(json.dumps(a.set_folder(body)))
         if p == "/api/show":
-            if a.cfg.folder:
+            if a.cfg.folder and WIN:
+                os.startfile(str(a.cfg.folder))
+            elif a.cfg.folder:
                 subprocess.Popen(["open" if MAC else "xdg-open", str(a.cfg.folder)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return self.reply("true")
         self.reply("Not found", "text/plain", 404)
@@ -794,10 +815,13 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    allow_reuse_address = not WIN  # there it would let a second copy share the port
 
 
 def serve():
+    if sys.stderr is None:  # started without a console
+        DATA.mkdir(parents=True, exist_ok=True)
+        sys.stderr = (DATA / "log.txt").open("w", encoding="utf-8")
     for old in CACHE.glob(".pcm-*"):
         old.unlink()
     app = App()

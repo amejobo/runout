@@ -1,0 +1,39 @@
+# Builds Runout-Setup.exe for Windows, installs and tries it on a real Windows, and keeps it with the run under Artifacts.
+name: Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, windows]
+    paths: ['windows/**', 'desktop/**', 'assets/**', '.github/workflows/windows.yml']
+permissions:
+  contents: write # only for the windows-results branch
+concurrency: windows
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Build
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress | Select-Object -Last 3 }
+          & windows/build.ps1 2>&1 | Tee-Object build.log; if (!(Test-Path windows/out/Runout-Setup.exe)) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with: { name: Runout-Setup, path: windows/out/Runout-Setup.exe }
+      - name: Try it
+        shell: pwsh
+        run: |
+          python -m pip install -q playwright pillow
+          $env:PYTHONUTF8 = 1; python windows/test.py 2>&1 | Tee-Object test.log; exit $LASTEXITCODE
+      - name: Keep the results
+        if: always()
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/r; cp build.log test.log windows/out/results/* "$LOCALAPPDATA/Runout/log.txt" /tmp/r/ || true; ls -l windows/out > /tmp/r/files.txt || true
+          cd /tmp/r; git init -q -b windows-results; git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "Run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" windows-results

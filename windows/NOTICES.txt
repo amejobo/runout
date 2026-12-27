@@ -1,0 +1,9 @@
+Runout for Windows comes with these, each under its own license:
+
+FFmpeg (tools\ffmpeg.exe), GNU GPL version 3. Reads formats the web view can't. Built by gyan.dev and packaged by
+imageio-ffmpeg. Source: https://ffmpeg.org/download.html and https://github.com/FFmpeg/FFmpeg
+Python (python\), PSF License, in python\LICENSE.txt. https://www.python.org
+Mutagen (app\vendor\mutagen), GNU GPL version 2 or later. https://github.com/quodlibet/mutagen
+Microsoft WebView2 libraries (Microsoft.Web.WebView2.*.dll, WebView2Loader.dll), BSD-style license, in licenses\WebView2.txt.
+
+Runout itself is under the GNU GPL version 3, in app\LICENSE. Source: https://github.com/amejobo/runout
