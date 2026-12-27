@@ -1,6 +1,6 @@
 # <img src="docs/icon.svg" width="56" alt=""> Runout
 
-*The runout is the blank ring between the last song on a record and its label, where people scratch little messages.*
+*The runout is the blank ring between the last song on a record and its label, where people scratch little messages.* - some random 
 
 A music player for the files you already own. It works like a streaming app, with albums, playlists, a queue and lyrics that follow
 the song, but there's no account, no ads and no subscription. It runs on **Android, Mac, Windows and Linux**, and your devices can share one library. [How to sync them](#sync-your-music-between-devices)
