@@ -59,8 +59,10 @@ with sync_playwright() as pw:
 srv.terminate()
 import shutil # Android's own reader, on the same files
 if shutil.which('javac'):
-  (T/'j').mkdir(); (T/'R.java').write_text('package app.crate; public class R { public static void main(String[] a){ for(String p:a) System.out.print(Advisory.of(p,1,Long.MAX_VALUE)); } }')
+  (T/'j').mkdir(); (T/'R.java').write_text('''package app.crate; public class R { public static void main(String[] a){ java.io.File at=new java.io.File("PLACE/adv.txt"); java.util.List<String> l=new java.util.ArrayList<String>(); for(String p:a) l.add("1 "+p); boolean again=at.exists();
+ System.out.print(Advisory.of(at,a[0],1)+"|"); if(!again) Advisory.learn(at,l,l); for(String p:a) System.out.print(Advisory.of(at,p,1)); System.out.print("|"+Advisory.of(at,a[0],2)); } }'''.replace('PLACE',str(T)))
   subprocess.run(['javac','-nowarn','-d',str(T/'j'),str(PK.parent/'crate/src/app/crate/Advisory.java'),str(T/'R.java')],check=True,capture_output=True)
   (M/'junk.mp3').write_bytes(b'ID3\x04\x00\x00\x7f\x7f\x7f\x7fTXXX'); (M/'junk.m4a').write_bytes(b'\0\0\0\x10moov'*3); (M/'junk.flac').write_bytes(b'fLaC\x84\0\0\x20'+b'\xff'*32); (M/'empty.mp3').write_bytes(b'')
-  r=subprocess.run(['java','-cp',str(T/'j'),'app.crate.R']+[str(M/k) for k in ('N/1.mp3','N/2.m4a','N/3.flac','N/4.mp3','N/5.m4a','m2.mp3','junk.mp3','junk.m4a','junk.flac','empty.mp3')],capture_output=True,text=True); ok('the phone reads the same',r.stdout=='1120020000',(r.stdout,r.stderr[-600:]))
+  J=lambda:subprocess.run(['java','-cp',str(T/'j'),'app.crate.R']+[str(M/k) for k in ('N/1.mp3','N/2.m4a','N/3.flac','N/4.mp3','N/5.m4a','m2.mp3','junk.mp3','junk.m4a','junk.flac','empty.mp3')],capture_output=True,text=True).stdout
+  first,second=J(),J(); ok('the phone reads the same',first=='-1|1120020000|-1',first); ok('and remembers it, until the file changes',second=='1|1120020000|-1',second)
 print('FAILED' if fails else 'ALL PASSED')

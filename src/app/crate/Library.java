@@ -42,13 +42,21 @@ final class Library {
     }
 
     /** Path relative to the music folder, so the same key works on a computer holding the same folder. */
-    static String key(String path) {
-        if (path.startsWith(music())) return path.substring(music().length());
+    static String key(String path) { return key(path, music()); }
+
+    /** music is passed in where there are many: finding it out means looking at the disk. */
+    private static String key(String path, String music) {
+        if (path.startsWith(music)) return path.substring(music.length());
         if (path.startsWith(root())) return "../" + path.substring(root().length());
         return path;
     }
 
+    private static boolean learning;
+
     static String query(Context c) throws Exception {
+        String music = music();
+        final File tags = new File(c.getFilesDir(), "advisory.txt");
+        final List<String> all = new ArrayList<String>(), fresh = new ArrayList<String>();
         String[] more = new String[BASE.length + 1];
         System.arraycopy(BASE, 0, more, 0, BASE.length);
         more[BASE.length] = "album_artist";
@@ -57,17 +65,29 @@ final class Library {
         JSONArray out = new JSONArray();
         if (q != null) try {
             boolean aa = q.getColumnCount() > BASE.length;
-            long until = System.currentTimeMillis() + 1500; // the rest are read next time
             while (q.moveToNext()) {
                 String path = q.getString(7);
-                if (path == null || q.getLong(5) <= 0 || (only && !path.startsWith(music()))) continue;
+                if (path == null || q.getLong(5) <= 0 || (only && !path.startsWith(music))) continue;
+                int flag = Advisory.of(tags, path, q.getLong(9));
+                all.add(q.getLong(9) + " " + path);
+                if (flag < 0) fresh.add(q.getLong(9) + " " + path);
                 JSONArray r = new JSONArray();
-                r.put(q.getLong(0)).put(key(path)).put(str(q, 1)).put(str(q, 2)).put(str(q, 3))
+                r.put(q.getLong(0)).put(key(path, music)).put(str(q, 1)).put(str(q, 2)).put(str(q, 3))
                  .put(aa ? str(q, BASE.length) : "").put(q.getInt(4)).put(q.getLong(5)).put(q.getInt(6)).put(q.getLong(8)).put(q.getLong(9))
-                 .put(Math.round(q.getLong(10) * 8.0 / q.getLong(5))).put(Advisory.of(path, q.getLong(9), until));
+                 .put(Math.round(q.getLong(10) * 8.0 / q.getLong(5))).put(Math.max(flag, 0));
                 out.put(r);
             }
         } finally { q.close(); }
+        synchronized (Library.class) {
+            if (!fresh.isEmpty() && !learning) { // the list goes out now; labels in new files follow
+                learning = true;
+                new Thread() { @Override public void run() {
+                    setPriority(MIN_PRIORITY);
+                    try { Advisory.learn(tags, all, fresh); } finally { synchronized (Library.class) { learning = false; } }
+                    Main.js("app.resumed()");
+                }}.start();
+            }
+        }
         return new JSONObject().put("only", only).put("songs", out).toString();
     }
 

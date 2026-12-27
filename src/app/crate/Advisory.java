@@ -1,26 +1,58 @@
 package app.crate;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.io.RandomAccessFile;
+import java.io.Writer;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Whether a file says it's explicit (1) or clean (2); 0 when it doesn't say. Android's own index leaves this out. */
 final class Advisory {
-    private static final ConcurrentHashMap<String, Integer> known = new ConcurrentHashMap<String, Integer>();
+    private static Map<String, Integer> known; // "modified path" and what that file said, kept between starts
 
-    static int of(String path, long mod, long until) {
-        String k = path + "|" + mod;
-        Integer v = known.get(k);
-        if (v != null) return v;
-        if (System.currentTimeMillis() > until) return 0;
-        int n = 0;
+    private static synchronized Map<String, Integer> known(File at) {
+        if (known != null) return known;
+        known = new ConcurrentHashMap<String, Integer>();
+        try {
+            BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(at), "UTF-8"));
+            try { for (String l; (l = r.readLine()) != null; ) if (l.length() > 2) known.put(l.substring(2), l.charAt(0) - '0'); } finally { r.close(); }
+        } catch (IOException e) { /* the first time */ }
+        return known;
+    }
+
+    /** What the file said when it was last read, or -1 if it hasn't been. Never opens the song itself. */
+    static int of(File at, String path, long mod) {
+        Integer v = known(at).get(mod + " " + path);
+        return v == null ? -1 : v;
+    }
+
+    /** Reads the ones that are new, and keeps the answers for next time. Slow: not for a thread anyone waits on. */
+    static void learn(File at, List<String> all, List<String> fresh) {
+        Map<String, Integer> k = known(at);
+        for (String s : fresh) k.put(s, read(s.substring(s.indexOf(' ') + 1)));
+        k.keySet().retainAll(new HashSet<String>(all));
+        try {
+            File t = new File(at.getPath() + ".tmp");
+            Writer w = new OutputStreamWriter(new FileOutputStream(t), "UTF-8");
+            try { for (Map.Entry<String, Integer> e : k.entrySet()) if (e.getKey().indexOf('\n') < 0) w.write(e.getValue() + " " + e.getKey() + "\n"); } finally { w.close(); }
+            t.renameTo(at);
+        } catch (IOException e) { /* asked again next time */ }
+    }
+
+    static int read(String path) {
         try {
             RandomAccessFile f = new RandomAccessFile(path, "r");
-            try { n = read(f, path.toLowerCase(Locale.ROOT)); } finally { f.close(); }
-        } catch (IOException e) { n = 0; } catch (RuntimeException e) { n = 0; }
-        known.put(k, n);
-        return n;
+            try { return read(f, path.toLowerCase(Locale.ROOT)); } finally { f.close(); }
+        } catch (IOException e) { return 0; } catch (RuntimeException e) { return 0; }
     }
 
     static int read(RandomAccessFile f, String name) throws IOException {
