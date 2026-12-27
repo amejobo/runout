@@ -3,7 +3,7 @@
 *The runout is the blank ring between the last song on a record and its label, where people scratch little messages.*
 
 A music player for the files you already own. It works like a streaming app, with albums, playlists, a queue and lyrics that follow
-the song, but there's no account, no ads and no subscription. It runs on **Android, Mac and Linux**, and your devices can share one library.
+the song, but there's no account, no ads and no subscription. It runs on **Android, Mac, Windows and Linux**, and your devices can share one library.
 
 ![Runout on a phone: the shelf, a custom record playing, a note on a lyric, and a vinyl design](docs/phone.png)
 
@@ -33,6 +33,10 @@ python3 ~/Downloads/runout-mac/runout.py install
 ```
 If macOS offers to install developer tools, accept, then run it again. Runout goes in the Applications folder inside your home folder.
 
+### Windows (10 or 11)
+Open `Runout-Setup.exe`. Windows may say it protected your PC, because the app isn't signed with a paid certificate: choose **More info**, then **Run anyway**.
+Runout goes in the Start menu. Closing the window while a song plays keeps it going, with an icon by the clock.
+
 ### Linux, including Fedora Asahi Remix
 Install what the window needs, unzip `runout-linux.zip`, then run the installer:
 ```
@@ -47,7 +51,7 @@ Apple only allows apps from outside its store if you sign them with your own App
 ## Share one library between devices
 Runout leaves syncing to [Syncthing](https://syncthing.net), which is free and copies directly between your devices.
 
-1. In Runout on your computer, choose **Use ~/Runout Music**. On your phone, open settings and pick **Only the Runout Music folder**.
+1. In Runout on your computer, choose **Use ~/Runout Music** (on Windows, the button that names `Runout Music`). On your phone, open settings and pick **Only the Runout Music folder**.
 2. In Syncthing, share the `Runout Music` folder between them.
 
 Songs, likes, playlists, covers and lyrics all travel in that folder. Deleting a song on one device deletes it on the others, so keep a
@@ -63,6 +67,7 @@ The phone app has no internet permission at all; it gets the results through syn
 - **Update:** install the new version the same way. Your library stays.
 - **Older name:** until 2.2 this app was called Crate, so its data folders and app id still say `crate`. That keeps updates and syncing working.
 - **Remove it from a Mac:** delete `~/Applications/Runout.app` and `~/Library/Application Support/Crate`.
+- **Remove it from Windows:** uninstall it in Settings, under Apps, then delete `%LOCALAPPDATA%\Runout`.
 - **Remove it from Linux:** delete `~/.local/share/crate` and `~/.local/share/applications/app.crate.Crate.desktop`.
 
 ## License

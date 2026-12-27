@@ -6,6 +6,7 @@ The app was called Crate until 2.2. Its app id (`app.crate`), data folders and `
 - **Phone:** `./build.sh` makes `Runout.apk` (the packages it needs are listed at the top). It signs with a key it creates for you,
   so Android will ask you to uninstall an official Runout before installing your own build. For an update, raise `CODE` and `NAME`.
 - **Computers:** `desktop/pack.sh` makes `runout-mac.zip` and `runout-linux.zip` next to this folder.
+- **Windows:** `windows/build.ps1` makes `windows/out/Runout-Setup.exe`. GitHub runs it, and `windows/test.py`, after each change.
 
 ## Layout
 - `assets/`: the whole interface (HTML, CSS, JavaScript).
@@ -25,6 +26,8 @@ Deleting works the same way: a two-way sync removes a song everywhere.
 (GPL-2.0-or-later, bundled) and shows the same interface as the phone, plus `desktop.js` and `desktop.css`.
 `desktop/pack.sh` builds `runout-mac.zip`. `python3 runout.py install` also works on Linux.
 - App and settings: `~/Library/Application Support/Crate` (macOS), `~/.local/share/crate` (Linux). `log.txt` there has any errors.
+  On Windows it's `%LOCALAPPDATA%\Runout`.
+- `windows/Runout.cs` is the Windows window: WebView2 around the same page, with python.org's Python and FFmpeg alongside.
 - To remove it: delete that folder and `~/Applications/Runout.app`.
 - `test/desktop.py` runs the real server on generated audio.
 

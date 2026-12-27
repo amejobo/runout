@@ -815,6 +815,10 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    def handle_error(self, request, address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):  # a window that closed mid-request is nothing to report
+            super().handle_error(request, address)
+
     allow_reuse_address = not WIN  # there it would let a second copy share the port
 
 

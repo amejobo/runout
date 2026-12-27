@@ -76,6 +76,13 @@ with sync_playwright() as pw:
   ok('and it can be saved while something else reads it',bool(held) and ev('fetch("/api/save",{method:"POST",headers:{"X-Crate":"1"},body:JSON.stringify(DB)}).then(r=>r.json())'))
   other=Path.home()/'Other Müsic'; other.mkdir(exist_ok=True); shutil.copy(M/'F/1 First.mp3',other); ok('another folder',ev('p=>fetch("/api/folder",{method:"POST",headers:{"X-Crate":"1"},body:"path:"+p}).then(r=>r.json())',str(other))); pg.reload(); pg.wait_for_function('SONGS.length==1',timeout=15000); ok('a missing one is refused',ev('fetch("/api/folder",{method:"POST",headers:{"X-Crate":"1"},body:"path:C:\\\\nope"}).then(r=>r.json())') is None)
   ev('fetch("/api/folder",{method:"POST",headers:{"X-Crate":"1"},body:"suggested"})'); pg.wait_for_timeout(500); pg.reload(); pg.wait_for_function('SONGS.length==8',timeout=20000)
+  def keys(k): subprocess.run(['powershell','-NoProfile','-c',f"(New-Object -ComObject WScript.Shell).SendKeys('{k}')"])
+  import ctypes; dialog=lambda:ctypes.windll.user32.FindWindowW(None,'Choose the folder that holds your music'); (Path.home()/'Picked').mkdir(exist_ok=True); shutil.copy(M/'F/3 Third.flac',Path.home()/'Picked')
+  ev('void Native.folder("choose")'); ok('the folder chooser opens',until(dialog,15)); time.sleep(1.5); shot('6-chooser'); keys('{ESC}'); ok('cancel changes nothing',until(lambda:not dialog(),8) and ev('SONGS.length')==8)
+  ev('void Native.folder("choose")'); until(dialog,15); time.sleep(1.5); keys(str(Path.home()/'Picked')+'{ENTER}'); time.sleep(1.5); dialog() and keys('{ENTER}')
+  try: pg.wait_for_function('typeof SONGS!=="undefined"&&SONGS.length==1',timeout=15000); g=True
+  except Exception: g=False; shot('7-chooser-stuck')
+  ok('and the one picked is used',g); ev('fetch("/api/folder",{method:"POST",headers:{"X-Crate":"1"},body:"suggested"})'); pg.wait_for_timeout(500); pg.reload(); pg.wait_for_function('SONGS.length==8',timeout=20000)
   ev('document.fonts.ready.then(()=>true)'); ok('its own typefaces',ev('[...document.fonts].some(f=>f.status=="loaded")')); ev('settings()'); shot('4-settings'); ev('closeSheet()')
   # closing while it plays
   ev(f'playSongs([{by("Third")},{by("First")},{by("Fifth")},{by("Sixth")}],0,null,false)'); pg.wait_for_timeout(2500); close(); pg.wait_for_timeout(2500); ok('closing hides the window',not windows()); a=ev('[P.i,nowPos()]'); shot('5-tray'); pg.wait_for_timeout(8000); z=ev('[P.i,nowPos()]'); ok('and the music goes on to the next song',z[0]>a[0] and ev('P.playing'),(a,z))
