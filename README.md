@@ -1,4 +1,4 @@
-# <img src="docs/icon.svg" width="56" alt=""> Runout
+# <img src="docs/icon.png" width="56" alt=""> Runout
 
 *The runout is the blank ring between the last song on a record and its label, where people scratch little messages.* - some random 
 

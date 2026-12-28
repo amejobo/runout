@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE / "vendor"))
 import mutagen  # noqa: E402
 import lookup  # noqa: E402
 
-VERSION = "2.4"
+VERSION = "2.5"
 MAC = sys.platform == "darwin"
 WIN = sys.platform == "win32"
 HOME = Path.home()

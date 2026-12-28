@@ -6,6 +6,7 @@ The app was called Crate until 2.2. Its app id (`app.crate`), data folders and `
 - **Phone:** `./build.sh` makes `Runout.apk` (the packages it needs are listed at the top). It signs with a key it creates for you,
   so Android will ask you to uninstall an official Runout before installing your own build. For an update, raise `CODE` and `NAME`.
 - **Computers:** `desktop/pack.sh` makes `runout-mac.zip` and `runout-linux.zip` next to this folder.
+- **Icons:** `python3 docs/icons.py` makes all of them from `docs/logo.png`.
 - **Windows:** `windows/build.ps1` makes `windows/out/Runout-Setup.exe`. GitHub runs it, and `windows/test.py`, after each change.
 
 ## Layout
