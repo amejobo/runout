@@ -3,12 +3,17 @@ on: { push: { branches: [instrumental-test] } }
 permissions: { contents: write }
 jobs:
   try:
-    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { include: [ {os: ubuntu-latest, b: lab-linux, py: python3}, {os: ubuntu-24.04-arm, b: lab-arm, py: python3}, {os: windows-2022, b: lab-win, py: python}, {os: macos-15-intel, b: lab-intel, py: /usr/bin/python3}, {os: macos-15, b: lab-m1, py: /usr/bin/python3} ] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults: { run: { shell: bash } }
     steps:
+      - uses: actions/checkout@v4
       - run: |
-          mkdir out; cd out
-          for x in StemSplitio/htdemucs-ft-vocals-onnx:htdemucs_ft_vocals_fp16weights.onnx Acapellas/uvr5-models:UVR-MDX-NET-Inst_HQ_3.onnx; do r=${x%:*}; f=${x#*:}
-            v=$(curl -s https://huggingface.co/api/models/$r | jq -r '.sha,.cardData.license,.gated' | tr '\n' ' '); echo "$r $v" >> h.txt; curl -sL https://huggingface.co/$r/resolve/${v%% *}/$f -o m; echo "$(sha256sum m) $(stat -c %s m)" >> h.txt; done
-          curl -sL https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_3.onnx | sha256sum >> h.txt; rm m
-          git init -q -b lab-hash; git add -A; git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m lab
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" lab-hash
+          mkdir -p out; if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null; fi
+          if [ "$RUNNER_OS" = Windows ]; then choco install ffmpeg -y --no-progress >/dev/null; fi
+          PYTHONUTF8=1 ${{ matrix.py }} lab/real.py 2>&1 | tee out/log.txt
+      - if: always()
+        run: |
+          cd out; git init -q -b ${{ matrix.b }}; git add -A; git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m lab
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.b }}
