@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 DEEZER = os.environ.get("CRATE_DEEZER", "https://api.deezer.com")
 LRCLIB = os.environ.get("CRATE_LRCLIB", "https://lrclib.net")
-AGENT = "Runout/2.5 (music player for local files)"
+AGENT = "Runout/2.6 (music player for local files)"
 
 NOISE = re.compile(r"\b(official|video|audio|lyrics?|letra|visuali[sz]er|hd|hq|4k|explicit|mv|m/v|prod\.?|colou?r coded|full song|free download|con letra|video ?clip|music video)\b", re.I)
 VERSIONS = {"live": r"\b(live|en vivo|ao vivo|unplugged)\b", "remix": r"\b(remix|rmx|mashup|bootleg)\b", "acoustic": r"\b(acoustic|ac[uú]stic[oa])\b", "instrumental": r"\b(instrumental|karaoke|backing track)\b",

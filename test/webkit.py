@@ -26,7 +26,7 @@ def until(s,t=9):
   return False
 try:
   d.get(U); ok('page starts in WebKit',until('typeof SONGS!="undefined"&&SONGS.length==6',20)); print(js('navigator.userAgent'))
-  js('(window.ERR=[],addEventListener("error",e=>ERR.push(e.message)),1)'); d.find_element(By.CSS_SELECTOR,'.tile,.spine').click(); time.sleep(.5); d.find_element(By.CSS_SELECTOR,'#view .go').click()
+  js('(window.ERR=[],addEventListener("error",e=>ERR.push(e.message)),1)'); until('!!document.querySelector("#view .tile,#view .spine")',15); d.find_element(By.CSS_SELECTOR,'#view .tile,#view .spine').click(); until('!!document.querySelector("#view .go")',8); d.find_element(By.CSS_SELECTOR,'#view .go').click()
   ok('MP3 plays',until('P.playing&&nowPos()>800&&P.dur>4500')); d.save_screenshot('/tmp/dshots/wk1.png')
   d.find_element(By.CSS_SELECTOR,'#mini [data-act=lyrics]').click(); ok('lyrics follow',until('/line [1-4]/.test($("#lyr .on")?.textContent)')); d.save_screenshot('/tmp/dshots/wk2.png')
   ok('next song starts by itself',until('P.i==1&&P.playing&&nowPos()>500',12),js('JSON.stringify([P.i,P.playing,nowPos()])'))
@@ -41,6 +41,15 @@ try:
   for p in ('home','library'): js(f'go("{p}")'); time.sleep(.6); d.save_screenshot(f'/tmp/dshots/wk-{p}.png')
   js('(newDesign([...ALBUMS.values()][0]),1)'); ok('vinyl design draws',until('!!$("#vdc")',5)); time.sleep(.8); d.save_screenshot('/tmp/dshots/wk-design.png'); js('(saveDesign(),1)'); ok('and saves',until('designs().length==1',8)); js('(setLook({now:"vinyl",spin:true}),playSongs([[...ALBUMS.values()][0].songs[0]],0,null,false),go("lyrics"),1)'); time.sleep(1.2); d.save_screenshot('/tmp/dshots/wk-vinyl.png')
   js('(window.G=0,pack("n",{of:tag(SONGS[0]),x:"hello",m:5,by:"Jo"}).then(takeText).then(v=>{window.G=v}),1)'); ok('a friend’s note opens',until('window.G===true',6)); js('(noteCard(loose()[0].id),1)'); time.sleep(1); d.save_screenshot('/tmp/dshots/wk-card.png')
+  # 3D sound, judged by a recording of what reaches the speakers
+  import numpy as np
+  def heard(secs=1.6):
+    r=subprocess.run(['timeout',str(secs),'parec','-d','v.monitor','--format=float32le','--rate=44100','--channels=2'],capture_output=True).stdout; x=np.frombuffer(r[:len(r)//8*8],'<f4').reshape(-1,2)[8000:]; return float(np.sqrt((x**2).mean())) if len(x) else 0, (lambda y:len(np.split(y,np.where(np.diff(y)>500)[0]+1)) if len(y) else 0)(np.where(np.abs(np.diff(x,4,axis=0)).max(1)>.003)[0]), [round(float(v),3) for v in np.sqrt((x**2).mean(0))] if len(x) else [0,0]
+  subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','sine=frequency=330:duration=60','-af','pan=stereo|c0=c0|c1=0*c0','-metadata','title=Long','-metadata','album=Z','-metadata','artist=T',str(M/'Album/8.mp3')],check=True); js('(ACT.rescan&&ACT.rescan({}),1)'); until('SONGS.some(s=>s.title=="Long")',15)
+  js('(setSound({mode:"off"}),playSongs([SONGS.find(s=>s.title=="Long")],0,null,false),1)'); until('P.playing&&nowPos()>800'); L={'before':heard(4)}
+  until('!measuring',40); js('(settings(),1)'); time.sleep(.5)
+  for m in ('room','wide','orbit','off'): d.find_element(By.CSS_SELECTOR,f'#space [data-m={m}]').click(); time.sleep(3); L[m]=heard(4)
+  print({k:(round(v[0],3),round(v[1],4),v[2]) for k,v in L.items()}); ok('and it really is 3D: the other ear hears it too',L['off'][2][1]<.002 and all(L[m][2][1]>.004 for m in('room','wide','orbit')),L); ok('3D sound is heard, and as loud',L['before'][0]>.02 and all(.6<v[0]/L['before'][0]<1.7 for v in L.values()),L); ok('without clicks or gaps',all(v[1]<=1 for v in L.values()),L); js('(Native.volume(.25),1)'); time.sleep(.4); v=heard()[0]; ok('volume works through it',.15<v/L['off'][0]<.4,v/L['off'][0]); js('(Native.volume(1),closeSheet(),1)')
   print('errors',js('ERR'))
 finally: d.quit(); app.terminate()
 print(open(T/'log').read()[-400:]); print('FAILED' if fails else 'ALL PASSED')

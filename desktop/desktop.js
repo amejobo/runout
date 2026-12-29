@@ -16,18 +16,20 @@
   const at = () => A.src ? (A.readyState ? A.currentTime * 1000 : resumeAt) : resumeAt;
   const state = () => ({ i, id: q[i]?.i || 0, playing: want, pos: at(), dur: A.src && isFinite(A.duration) ? A.duration * 1000 : 0, repeat, sleep: sleepAt });
   const gain = n => even ? Math.min(1, q[n]?.g ?? 1) : 1;
-  const loud = () => { if (!blendAt) A.volume = vol * gain(i); };
+  let cx = null, spot = null, ear = null; const knobs = new Map(); // once 3D sound is on, volume is turned there and not on the player
+  const turn = (a, v) => { const k = knobs.get(a); if (k) k.setTargetAtTime(v, cx.currentTime, .012); else a.volume = v; };
+  const loud = () => { if (!blendAt) turn(A, vol * gain(i)); };
   // Crossfade: A becomes the song coming in; B is the one going out until the ramp ends.
   const blends = n => { const a = q[i], b = q[n]; return (fade > 0 || auto) && n >= 0 && n !== i && Math.max(a.d || 0, b.d || 0) <= long && !(seam && a.b && a.b === b.b && b.o === a.o + 1); };
   const planned = n => { const m = auto && q[i].m; return m && m.n === q[n].i ? m : null; };
   const speed = (a, r) => { a.preservesPitch = a.webkitPreservesPitch = true; a.playbackRate = r; };
   function blend(n, ms, m) {
     const was = gain(i), out = A;
-    [A, B] = [B, A]; i = n; counted = false; resumeAt = 0; armed = -1; A.volume = 0; if (!m) A.currentTime = 0;
+    [A, B] = [B, A]; i = n; counted = false; resumeAt = 0; armed = -1; turn(A, 0); if (!m) A.currentTime = 0;
     speed(A, m ? m.rate : 1); blendAt = performance.now(); blendLen = ms; go(); keep(); push(); handOff();
     blendTimer = setInterval(() => {
       const el = performance.now() - blendAt, t = el / blendLen; if (t >= 1) return endBlend(m?.rate);
-      A.volume = vol * gain(i) * Math.sin(t * Math.PI / 2); B.volume = vol * was * Math.cos(t * Math.PI / 2);
+      turn(A, vol * gain(i) * Math.sin(t * Math.PI / 2)); turn(B, vol * was * Math.cos(t * Math.PI / 2));
       if (m?.beat && el > 120 && !out.paused) { // starting takes a moment: catch up while it's still quiet, then hold the beat
         const off = m.from + (out.currentTime * 1000 - m.at) * m.rate - A.currentTime * 1000, lim = el < 1500 ? .1 : .012;
         window.MIXOFF = off; speed(A, m.rate * (1 + Math.max(-lim, Math.min(lim, off / (el < 1500 ? 500 : 2500)))));
@@ -59,7 +61,7 @@
   function push() { window.app?.state(state()); media(); }
   function start(n, from, play) {
     if (!q[n]) return;
-    clearTimeout(due); due = 0; endBlend(); A.pause(); i = n; counted = false; resumeAt = from; want = play; armed = -1;
+    clearTimeout(due); due = 0; endBlend(); A.pause(); if (spot && kind === 'off') unwire(); i = n; counted = false; resumeAt = from; want = play; armed = -1;
     A.src = url(n);
     if (from) A.addEventListener('loadedmetadata', function f() { A.removeEventListener('loadedmetadata', f); A.currentTime = from / 1000; });
     loud(); if (play) { go(); handOff(); }
@@ -68,7 +70,7 @@
   function go() { const a = A; want = true; chan.postMessage('playing'); a.play().catch(e => { if (a === A && e.name === 'NotAllowedError') { want = false; push(); } }); }
   function arm() { if (blendAt) return; const n = after(); if (n < 0) { armed = -1; return; } if (armed === n && B.src.endsWith(url(n))) return; armed = n; B.src = url(n); B.load(); }
   function hook(a) {
-    a.volume = vol;
+    turn(a, vol);
     a.addEventListener('ended', () => {
       if (a !== A) return;
       endBlend();
@@ -96,6 +98,29 @@
     });
   }
   hook(A); hook(B);
+  /* 3D sound. Until someone turns it on, songs play exactly as before. After that both players go through SPACE. Off is a plain wire until the next song someone picks, which plays directly again. */
+  let kind = 'off', wiring = null, checked = false, broken = false;
+  const awake = () => cx.state === 'running' ? null : Promise.race([cx.resume(), new Promise((_, no) => setTimeout(no, 1500, new Error('asleep')))]);
+  async function wire() {
+    cx ||= new AudioContext({ latencyHint: 'playback' }); await awake(); if (cx.state !== 'running') throw new Error('asleep'); // never send songs into something that isn't running
+    const bus = cx.createGain(), s = await SPACE(cx, bus, cx.destination); ear = cx.createAnalyser(); bus.connect(ear);
+    for (const a of [A, B]) { const g = cx.createGain(); g.gain.value = a.volume; cx.createMediaElementSource(a).connect(g).connect(bus); knobs.set(a, g.gain); a.volume = 1; }
+    spot = s;
+  }
+  async function place(k) {
+    kind = k; if (k === 'off' && !spot) return true; if (broken) return false;
+    try { if (!spot) await (wiring ||= wire().finally(() => { wiring = null; })); spot.set(kind); return true; } catch (e) { console.warn('3D sound', e); if (e.message !== 'asleep') broken = true; return !broken; }
+  }
+  function unwire() { A.pause(); B.pause(); spot = null; knobs.clear(); A = make(); B = make(); hook(A); hook(B); armed = -1; cx.suspend().catch(() => {}); }
+  let quiet = 0;
+  setInterval(() => {
+    if (!spot) { if (kind !== 'off' && want && !wiring && !broken) place(kind); return; }
+    spot.keep(); if (want && cx.state !== 'running') awake()?.catch(() => {});
+    if (checked || !want || blendAt || !(vol > 0) || A.paused || A.readyState < 3) return;
+    const d = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(d); if (d.some(v => v)) { checked = true; ear.disconnect(); return; }
+    if (++quiet < 16) return; // four seconds of nothing: this computer won't let a song through, so go back to playing it directly
+    broken = checked = true; const p = at(); unwire(); start(i, p, true); app.flat();
+  }, 250);
   setInterval(() => { if (want) keep(); }, 5000);
   addEventListener('pagehide', keep);
   const cmds = {
@@ -134,6 +159,7 @@
     own: (name, text, month) => post('/api/own/' + name + (month ? '/' + month : ''), text),
     savePicture: (b, name) => post('/api/picture', JSON.stringify({ b, name })),
     addCover: b64 => post('/api/cover', b64),
+    space: k => place(k),
     volume(v) { if (v != null) { vol = v; loud(); set('volume', v); } return vol; }
   };
   chan.onmessage = e => { if (e.data === 'saved') app.resumed(); else if (want) cmds.toggle(); }; // a second window: one plays at a time

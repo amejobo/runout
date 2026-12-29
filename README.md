@@ -9,7 +9,7 @@ A music player for the files you already own. No account, ads or subscription (i
 
 ## What it does
 - **Your shelf:** albums stand as books, records or CDs w/ custom colors taken from their covers. **Pull a record** randomly picks one for you.
-- **Playing:** cover can change to a spinning record or CD. Features Crossfade or **Automix**, which matches the tempo of two songs as they change.
+- **Playing:** cover can change to a spinning record or CD. Features Crossfade or **Automix**, which matches the tempo of two songs as they change. On a computer, **3D sound** can put the song in a room, open it out wide or circle it around your head (use headphones).
 - **Vinyl designs:** splatter, marble, contour lines, leaves, your own drawing or picture, for one album or all of them.
 - **Lyrics and notes:** pin a note to a song, an album or a single line. It comes up when the song gets there. Android has a widget for them.
 - **With friends:** send notes, playlists and invitations to listen together as ordinary messages. No account or server needed!

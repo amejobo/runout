@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"; OUT=../../runout-mac
 rm -rf $OUT ../../runout-mac.zip; mkdir -p $OUT/web $OUT/vendor
-cp runout.py lookup.py window.py Runout.m $OUT/; cp icon.icns $OUT/; cp -r ../assets/fonts ../assets/app.js ../assets/more.js ../assets/look.js ../assets/fix.js ../assets/app.css desktop.js desktop.css runout.webmanifest icon.png $OUT/web/
+cp runout.py lookup.py window.py Runout.m $OUT/; cp icon.icns $OUT/; cp -r ../assets/fonts ../assets/app.js ../assets/more.js ../assets/look.js ../assets/fix.js ../assets/app.css desktop.js space.js desktop.css runout.webmanifest icon.png $OUT/web/
 cp ../LICENSE $OUT/; python3 index.html.py $OUT/web/index.html
 rm -rf /tmp/mg; pip download mutagen==1.47.0 --no-deps -q -d /tmp/mg >/dev/null 2>&1; unzip -q -o /tmp/mg/mutagen-*.whl -d $OUT/vendor
 sed -i 's/\([0-9]\)\.500/\1.5/g' $OUT/web/index.html
