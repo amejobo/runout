@@ -3,17 +3,12 @@ on: { push: { branches: [instrumental-test] } }
 permissions: { contents: write }
 jobs:
   try:
-    strategy: { fail-fast: false, matrix: { include: [ {os: macos-15, b: lab-mac, m: speed} ] } }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: mkdir -p out && set -o pipefail; bash lab/run.sh ${{ matrix.m }} 2>&1 | tee out/log.txt
-      - if: always()
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          cd out; git init -q -b ${{ matrix.b }}; git add -A
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m lab
-          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" ${{ matrix.b }}
+      - run: |
+          mkdir out; cd out
+          for x in StemSplitio/htdemucs-ft-vocals-onnx:htdemucs_ft_vocals_fp16weights.onnx Acapellas/uvr5-models:UVR-MDX-NET-Inst_HQ_3.onnx; do r=${x%:*}; f=${x#*:}
+            v=$(curl -s https://huggingface.co/api/models/$r | jq -r '.sha,.cardData.license,.gated' | tr '\n' ' '); echo "$r $v" >> h.txt; curl -sL https://huggingface.co/$r/resolve/${v%% *}/$f -o m; echo "$(sha256sum m) $(stat -c %s m)" >> h.txt; done
+          curl -sL https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_3.onnx | sha256sum >> h.txt; rm m
+          git init -q -b lab-hash; git add -A; git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m lab
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" lab-hash
