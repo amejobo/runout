@@ -1,0 +1,16 @@
+name: Lab
+on: { push: { branches: [lyrics-test] } }
+permissions: { contents: write }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: mkdir -p out; npm i --no-save @browsermt/bergamot-translator@0.4.9 >/dev/null; cp lab/t.mjs t.mjs; timeout 700 node t.mjs 2>&1 | tail -150 > out/log.txt
+      - if: always()
+        run: |
+          cd out; git init -q -b lyrics-results; git add -A; git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m lab
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" lyrics-results
