@@ -3,7 +3,7 @@ on: { push: { branches: [instrumental-test] } }
 permissions: { contents: write }
 jobs:
   try:
-    strategy: { fail-fast: false, matrix: { include: [ {os: ubuntu-latest, b: lab-results, m: score}, {os: macos-15, b: lab-mac, m: speed} ] } }
+    strategy: { fail-fast: false, matrix: { include: [ {os: macos-15, b: lab-mac, m: speed} ] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
