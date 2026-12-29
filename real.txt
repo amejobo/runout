@@ -1,0 +1,11 @@
+Windows-2022Server-10.0.20348-SP0 3.12.10 4 cores 
+the song itself (0.5, 0)
+small True
+   engine 1
+   model 3
+   song 75
+  result {'made': ['Instrumentals/Josh Woodward/Better Days (Instrumental).m4a'], 'failed': [], 'error': '', 'disk': 172153382} seconds for the song 143
+  closeness (16.5, 0) Better Days (Instrumental).m4a 6844276
+big True
+   model 1
+   song 2
