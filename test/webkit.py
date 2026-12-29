@@ -35,6 +35,9 @@ try:
   # a format the browser refuses is asked for again as FLAC
   js('(window.OLD=HTMLMediaElement.prototype.load,1)'); (M/'Album/7.mka').write_bytes(b''); subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','sine=duration=5','-c:a','ac3','-metadata','title=Odd','-f','matroska',str(T/'x.mka')],check=True)
   r=urlopen(U+'audio/%d?convert'%js('SONGS.find(s=>s.track==5).id')); ok('conversion on request',r.read(4)==b'fLaC')
+  # the cassette, winding and turning
+  js('(playSongs([SONGS.find(s=>s.key.includes("/1."))],0,null,false),setLook({now:"cassette",spin:true}),go("lyrics"),1)'); time.sleep(1); H2='(()=>{const m=new DOMMatrix(getComputedStyle(document.querySelector(".lyart .hb")).transform);return Math.atan2(m.b,m.a)})()'; W2='[...document.querySelectorAll(".lyart .pk")].map(e=>parseFloat(getComputedStyle(e).width))'; h0,w0=js(H2),js(W2); d.save_screenshot('/tmp/dshots/wk-tape.png'); time.sleep(1.4); h1,w1=js(H2),js(W2); ok('the tape turns and winds',h0!=h1 and w1[0]<w0[0] and w1[1]>w0[1],[h0,h1,w0,w1])
+  js('(LOOK.lib="cassette",local.set("tab","albums"),go("library"),1)'); time.sleep(.6); d.save_screenshot('/tmp/dshots/wk-shelf.png'); js('(LOOK.lib="covers",1)')
   # the disc beside the lyrics, spinning, in this engine too
   js('(playSongs([SONGS.find(s=>s.key.includes("/1."))],0,null,false),setLook({now:"vinyl",spin:true}),go("lyrics"),1)'); time.sleep(1.6); A='(()=>{const m=new DOMMatrix(getComputedStyle(document.querySelector(".lyart .rot")).transform);return Math.atan2(m.b,m.a)})()'; x=js(A); time.sleep(.3); ok('record spins beside the lyrics',abs(js(A)-x)>.03); d.save_screenshot('/tmp/dshots/wk-vinyl.png')
   js('(setSound({auto:true}),1)'); ok('songs can be measured in this engine',until('SONGS.every(s=>MIX[s.key])',25),js('Object.keys(MIX).length')); js('(setLook({now:"covers"}),1)')
