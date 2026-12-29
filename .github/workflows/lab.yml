@@ -3,16 +3,17 @@ on: { push: { branches: [instrumental-test] } }
 permissions: { contents: write }
 jobs:
   try:
-    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { include: [ {os: ubuntu-latest, b: lab-results, m: score}, {os: macos-14, b: lab-mac, m: speed} ] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: mkdir -p out && bash lab/run.sh 2>&1 | tee out/log.txt
+      - run: mkdir -p out && set -o pipefail; bash lab/run.sh ${{ matrix.m }} 2>&1 | tee out/log.txt
       - if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          cd out; git init -q -b lab-results; git add -A
+          cd out; git init -q -b ${{ matrix.b }}; git add -A
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m lab
-          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" lab-results
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" ${{ matrix.b }}
