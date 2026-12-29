@@ -1,0 +1,69 @@
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+[0;93m2026-12-29 04:51:04.135236127 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+hq3 params 55657dd70583b0fedfba5f67df11d711 {'compensate': 1.022, 'mdx_dim_f_set': 3072, 'mdx_dim_t_set': 8, 'mdx_n_fft_scale_set': 6144, 'primary_stem': 'Instrumental'}
+
+== Release
+  using pandacd-706-addressed-to-the-stars ['01 - Josh Woodward - Release.flac', '01 - Josh Woodward - Release.mp3']
+  using cover_Josh_Woodward_-_Addressed_to_the_Stars ['JoshWoodward-AttS-01-Release-NoVox.mp3']
+  shift 0 level 1.0 best match dB [54.1, 48.9, 48.6, 47.2] length 231
+  hq3  157 s  closeness to the real instrumental: median 11.9 dB (before: 3.0)
+  ht   146 s  closeness to the real instrumental: median 10.8 dB (before: 3.0)
+  ft   148 s  closeness to the real instrumental: median 10.9 dB (before: 3.0)
+  cut from 112.5
+
+== Knock
+  using pandacd-706-addressed-to-the-stars ['02 - Josh Woodward - Knock.flac', '02 - Josh Woodward - Knock.mp3']
+  using cover_Josh_Woodward_-_Addressed_to_the_Stars ['JoshWoodward-AttS-02-Knock-NoVox.mp3']
+  shift 0 level 0.981 best match dB [27.6, 25.4, 25.2, 24.3] length 174
+  hq3  126 s  closeness to the real instrumental: median 5.7 dB (before: -0.3)
+  ht   107 s  closeness to the real instrumental: median 5.6 dB (before: -0.3)
+  ft   108 s  closeness to the real instrumental: median 5.7 dB (before: -0.3)
+  cut from 129.5
+
+== Cherry
+  using Crawford_Street-17897 ['Josh_Woodward_-_03_-_Cherry.mp3']
+  using Crawford_Street-17897 ['Josh_Woodward_-_04_-_Cherry_Instrumental_Version.mp3']
+  shift -6 level 1.0 best match dB [56.2, 54.8, 54.0, 53.8] length 251
+  hq3  179 s  closeness to the real instrumental: median 11.6 dB (before: 3.2)
+  ht   154 s  closeness to the real instrumental: median 10.8 dB (before: 3.2)
+  ft   154 s  closeness to the real instrumental: median 11.0 dB (before: 3.2)
+  cut from 195.0
+
+== BigDiscoBall
+  using Crawford_Street-17897 ['Josh_Woodward_-_07_-_Big_Disco_Ball.mp3']
+  using Crawford_Street-17897 ['Josh_Woodward_-_08_-_Big_Disco_Ball_Instrumental_Version.mp3']
+  shift 0 level 1.0 best match dB [48.2, 46.7, 44.1, 43.3] length 236
+  hq3  167 s  closeness to the real instrumental: median 13.3 dB (before: 3.4)
+  ht   146 s  closeness to the real instrumental: median 12.4 dB (before: 3.4)
+  ft   148 s  closeness to the real instrumental: median 12.6 dB (before: 3.4)
+  cut from 157.0
+
+== Bully
+  using JoshWoodward-TheShadeFromOurTrees ['JoshWoodward-TheShadeFromOurTrees-03-Bully.mp3']
+  using JoshWoodward-TheShadeFromOurTrees-NoVox ['JoshWoodward-Bully-NoVox.mp3']
+  shift 0 level 1.0 best match dB [60.3, 58.7, 58.0, 57.9] length 245
+  hq3  174 s  closeness to the real instrumental: median 10.9 dB (before: 4.5)
+  ht   150 s  closeness to the real instrumental: median 10.8 dB (before: 4.5)
+  ft   151 s  closeness to the real instrumental: median 10.8 dB (before: 4.5)
+  cut from 150.0
+
+== BetterDays
+  using josh-woodward-sandcastles ['JoshWoodward-BetterDays.mp3']
+  using josh-woodward-sandcastles-novox ['JoshWoodward-BetterDays-NoVox.mp3']
+  shift 1 level 1.0 best match dB [35.9, 35.2, 34.8, 34.7] length 212
+  hq3  150 s  closeness to the real instrumental: median 17.5 dB (before: 0.8)
+  ht   129 s  closeness to the real instrumental: median 14.8 dB (before: 0.8)
+  ft   129 s  closeness to the real instrumental: median 15.1 dB (before: 0.8)
+  cut from 91.5
