@@ -10,6 +10,7 @@ A music player for the files you already own. No account, ads or subscription (i
 ## What it does
 - **Your shelf:** albums stand as books, records or CDs w/ custom colors taken from their covers. **Pull a record** randomly picks one for you.
 - **Playing:** cover can change to a spinning record or CD. Features Crossfade or **Automix**, which matches the tempo of two songs as they change. On a computer, **3D sound** can put the song in a room, open it out wide or circle it around your head (use headphones).
+- **Instrumentals:** on a computer, make a copy of a song without the singing. There are two ways: Standard, and Heavy mix for heavier songs. The original is never touched, and the copy syncs to your phone. You may still hear a little of the voice.
 - **Vinyl designs:** splatter, marble, contour lines, leaves, your own drawing or picture, for one album or all of them.
 - **Lyrics and notes:** pin a note to a song, an album or a single line. It comes up when the song gets there. Android has a widget for them.
 - **With friends:** send notes, playlists and invitations to listen together as ordinary messages. No account or server needed!
@@ -110,7 +111,7 @@ In Runout on the phone, open **Settings** and choose **Only the Runout Music fol
 ## Titles, covers, photos and lyrics
 **Find titles, covers and lyrics** looks songs up in Deezer's catalog and on [LRCLIB](https://lrclib.net), and shows you each
 suggested title and cover before using it. Artist photos and the track lists of long files are looked up in Deezer's catalog too, when you ask. It sends the song's title, artist, album and length. Your audio files are never changed.
-It's on the home screen on a computer, and under **Settings** on a phone. Looking things up is the only time Runout goes online, it happens only when you ask, and the phone apps can't reach anything but Deezer and LRCLIB. Runout isn't affiliated with Deezer or LRCLIB.
+It's on the home screen on a computer, and under **Settings** on a phone. Runout goes online only when you ask it to: to look things up, and on a computer to download what it needs for your first instrumental (about 100 to 240 MB, from PyPI and Hugging Face, removable in Settings). Your music is never sent anywhere. The phone apps can't reach anything but Deezer and LRCLIB. Runout isn't affiliated with Deezer or LRCLIB.
 
 ## More
 - [How it works, and how to build it](docs/how-it-works.md)

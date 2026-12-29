@@ -86,6 +86,16 @@ with sync_playwright() as pw:
   c=ev('ask("/api/coversearch",{artist:"Daft Punk",album:"Random Access Memories",titles:[]})'); ok('finds covers on the real Deezer',bool(c),c)
   ev('document.fonts.ready.then(()=>true)'); ok('its own typefaces',ev('[...document.fonts].some(f=>f.status=="loaded")')); ev('settings()'); shot('4-settings'); ev('closeSheet()')
   ev(f'playSongs([{by("Third")},{by("First")}],0,null,false)'); pg.wait_for_function('P.playing&&nowPos()>300'); ok('3D sound turns on',ev('Native.space("wide")')); ev('SND.space="wide"'); pg.wait_for_timeout(5500); ok('and is really heard',ev('SND.space')=='wide' and ev('P.playing')); ev('Native.space("off")'); ev('SND.space="off"')
+  # an instrumental, with the real download
+  ev('INST.open([BYKEY.get("F/1 First.mp3")])'); pg.wait_for_selector('.ins input'); shot('8-instrumental'); pg.click('[data-act=inst-go]')
+  try: pg.wait_for_selector('[data-act=inst-again]',timeout=400000)
+  except Exception: pass
+  t=pg.locator('#sheet').inner_text(); shot('9-instrumental-done'); I=M/'Instrumentals/Niquél & Sons/First (Instrumental).m4a'; ok('makes an instrumental',I.exists() and 'Instrumental ready' in t,t); pg.locator('[data-act=inst-play]').click()
+  try: pg.wait_for_function('P.playing&&P.dur>5000&&nowPos()>300&&cur().title=="First (Instrumental)"',timeout=12000); g=True
+  except Exception: g=False
+  ok('and plays it',g); E=next((DATA/'instrumental').glob('engine-*'),None)
+  q=subprocess.run([str(APP/'python/python.exe'),'-c','import sys,ctypes,os;sys.path.insert(0,sys.argv[1]);os.add_dll_directory(sys.argv[1]);[ctypes.WinDLL(os.path.join(sys.argv[1],n)) for n in ("vcruntime140.dll","vcruntime140_1.dll","msvcp140.dll","msvcp140_1.dll")];import onnxruntime;b=ctypes.create_unicode_buffer(600);k=ctypes.WinDLL("kernel32");k.GetModuleHandleW.restype=ctypes.c_void_p;k.GetModuleFileNameW(ctypes.c_void_p(k.GetModuleHandleW("msvcp140.dll")),b,600);print(b.value)',str(E)],capture_output=True,text=True); ok('works on a PC without the Visual C++ runtime','engine-' in q.stdout,q.stdout+q.stderr[-400:])
+  ev('fetch("/api/instrumental/remove",{method:"POST",headers:{"X-Crate":"1"},body:"{}"})'); I.unlink(missing_ok=True); ok('and the downloads can go',until(lambda:not (DATA/'instrumental').exists(),10)); pg.wait_for_function('SONGS.length==8',timeout=20000)
   # closing while it plays
   ev(f'playSongs([{by("Third")},{by("First")},{by("Fifth")},{by("Sixth")}],0,null,false)'); pg.wait_for_timeout(2500); close(); pg.wait_for_timeout(2500); ok('closing hides the window',not windows()); a=ev('[P.i,nowPos()]'); shot('5-tray'); pg.wait_for_timeout(8000); z=ev('[P.i,nowPos()]'); ok('and the music goes on to the next song',z[0]>a[0] and ev('P.playing'),(a,z))
   launch(); ok('opening it again brings it back',until(lambda:len(windows())==1,10)); time.sleep(1); ok('still one copy',ev('P.playing'))

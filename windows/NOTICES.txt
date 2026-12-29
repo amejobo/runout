@@ -6,4 +6,11 @@ Python (python\), PSF License, in python\LICENSE.txt. https://www.python.org
 Mutagen (app\vendor\mutagen), GNU GPL version 2 or later. https://github.com/quodlibet/mutagen
 Microsoft WebView2 libraries (Microsoft.Web.WebView2.*.dll, WebView2Loader.dll), BSD-style license, in licenses\WebView2.txt.
 
+If you make an instrumental, Runout downloads these the first time. They aren't part of the installer:
+ONNX Runtime, MIT license. https://github.com/microsoft/onnxruntime
+NumPy, BSD license. https://numpy.org
+Microsoft Visual C++ runtime, under Microsoft's redistribution terms, packaged on PyPI as msvc-runtime.
+UVR-MDX-NET Inst HQ 3, by the Ultimate Vocal Remover project (Anjok07 and aufr33), MIT license. https://github.com/Anjok07/ultimatevocalremovergui
+HT Demucs (fine-tuned), by Meta AI, MIT license, converted by StemSplit. https://github.com/facebookresearch/demucs
+
 Runout itself is under the GNU GPL version 3, in app\LICENSE. Source: https://github.com/amejobo/runout

@@ -96,9 +96,9 @@ with sync_playwright() as pw:
   down[0]=True; ok('photos offline',ev('askPhotos("Tainy")') is None); ev('findInfo(SONGS)'); pg.wait_for_function('FX.mode=="review"',timeout=60000); shot('24-offline'); ok('offline is explained',ev('FX.error')=='offline' and 'internet' in pg.locator('.fix').inner_text()); print('errors',errs); b.close()
 app.terminate(); print(open(T/'log').read()[-500:])
 # updating replaces a running older version
-import shutil; O=T/'old'; shutil.copytree(PK,O); s=(O/'runout.py').read_text(); (O/'runout.py').write_text(s.replace('VERSION = "2.6"','VERSION = "1.1"').replace('/api/quit','/api/nope'))
+import shutil; O=T/'old'; shutil.copytree(PK,O); s=(O/'runout.py').read_text(); (O/'runout.py').write_text(s.replace('VERSION = "2.7"','VERSION = "1.1"').replace('/api/quit','/api/nope'))
 old=subprocess.Popen([PY,str(O/'runout.py'),'serve'],env=env,stderr=lg); time.sleep(1.5); (T/'bin').mkdir(); (T/'bin/google-chrome').write_text('#!/bin/sh\n'); (T/'bin/google-chrome').chmod(0o755)
 if not shutil.which('lsof'): (T/'bin/lsof').write_text('#!/bin/sh\necho %d\n'%old.pid); (T/'bin/lsof').chmod(0o755)
-threading.Thread(target=old.wait,daemon=True).start(); r=subprocess.run([PY,str(PK/'runout.py'),'open'],env=dict(env,PATH=str(T/'bin')+':'+env['PATH']),capture_output=True,text=True); v=json.loads(urlopen(U+'api/hello').read())['crate']; ok('update replaces the running version',v=='2.6',(v,r.stderr))
+threading.Thread(target=old.wait,daemon=True).start(); r=subprocess.run([PY,str(PK/'runout.py'),'open'],env=dict(env,PATH=str(T/'bin')+':'+env['PATH']),capture_output=True,text=True); v=json.loads(urlopen(U+'api/hello').read())['crate']; ok('update replaces the running version',v=='2.7',(v,r.stderr))
 from urllib.request import Request; urlopen(Request(U+'api/quit',data=b'',headers={'X-Crate':'1'}))
 print('FAILED' if fails else 'ALL PASSED')

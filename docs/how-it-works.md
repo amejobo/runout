@@ -34,6 +34,8 @@ Deleting works the same way: a two-way sync removes a song everywhere.
 
 ## Song info
 `desktop/lookup.py` finds titles, albums and covers (Deezer) and lyrics (LRCLIB). It sends a song's title, artist and length.
+
+`desktop/instrumental.py` makes instrumentals. The first time, it fetches NumPy and ONNX Runtime from PyPI and one of two models from Hugging Face, each checked against a fingerprint: UVR-MDX-NET Inst HQ 3 (Standard, 64 MB) or fine-tuned HT Demucs (Heavy mix, 166 MB), both MIT licensed. The separating runs on the computer itself as its own low-priority program. The result goes in `Instrumentals/` inside the music folder, tagged, with the cover and lyrics of the original. Lossless songs stay lossless, the rest become 256 kbps AAC.
 Approved titles and albums are saved as edits. Covers go in `Crate/covers`, lyrics in `Crate/lyrics`, inside the music folder,
 so other devices get them through sync. `test/lookup.py` runs it against stand-ins for both services.
 Phones do the same in `assets/look.js`, asking through `Net.java` or `App.m`, which refuse any other address. `test/look.py` checks that both reach the same answers.

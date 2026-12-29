@@ -8,9 +8,9 @@ function Signed($f, $by) { $s = Get-AuthenticodeSignature $f; if ($s.Status -ne 
 
 # the page and the server behind it: the same files the Mac and Linux get
 $d = '..\desktop'; $a = '..\assets'
-Copy-Item "$d\runout.py", "$d\lookup.py", '..\LICENSE' "$pk\app"
+Copy-Item "$d\runout.py", "$d\lookup.py", "$d\instrumental.py", '..\LICENSE' "$pk\app"
 Copy-Item "$a\fonts" "$pk\app\web" -Recurse
-Copy-Item "$a\app.js", "$a\more.js", "$a\look.js", "$a\fix.js", "$a\app.css", "$d\desktop.js", "$d\space.js", "$d\desktop.css", "$d\runout.webmanifest", "$d\icon.png" "$pk\app\web"
+Copy-Item "$a\app.js", "$a\more.js", "$a\look.js", "$a\fix.js", "$a\app.css", "$d\desktop.js", "$d\instrumental.js", "$d\space.js", "$d\desktop.css", "$d\runout.webmanifest", "$d\icon.png" "$pk\app\web"
 $env:PYTHONUTF8 = 1; Push-Location $d; python index.html.py "$pk\app\web\index.html"; Check 'page'; Pop-Location
 python -m pip install -q --no-deps --target "$pk\app\vendor" mutagen==1.47.0; Check 'mutagen'
 Remove-Item "$pk\app\vendor\bin", "$pk\app\vendor\share" -Recurse -Force -ErrorAction Ignore

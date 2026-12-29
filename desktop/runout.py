@@ -16,8 +16,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "vendor"))
 import mutagen  # noqa: E402
 import lookup  # noqa: E402
+import instrumental  # noqa: E402
 
-VERSION = "2.6"
+VERSION = "2.7"
 MAC = sys.platform == "darwin"
 WIN = sys.platform == "win32"
 HOME = Path.home()
@@ -264,13 +265,13 @@ class Library:
 
 # ---------- covers and conversion
 
-def run(*cmd, slow=False):
+def run(*cmd, slow=False, wait=120):
     """Runs a tool out of sight. slow is for work that gives way to everything else."""
     how = {"creationflags": 0x08000000 | (0x4000 if slow else 0)} if WIN else {}
     if slow and not WIN:
         cmd = ("nice", "-n", "15") + cmd
     try:
-        return subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, **how).returncode == 0
+        return subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=wait * 5 if slow else wait, **how).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -401,8 +402,10 @@ class App:
         self.bell = threading.Condition()
         self.lib = Library(self.cfg, self.changed)
         self.save_lock = threading.Lock()
+        self.inst = instrumental.Instrumentals(self, DATA, CACHE, run, art)
 
     log = staticmethod(log)
+    peek = staticmethod(lambda p: mutagen.File(str(p)))
     job = None
 
     # Covers wait in the cache until approved; then they join the shared folder and reach the phone.
@@ -602,6 +605,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(self.app.read_dir(p[12:]))
             if p == "/api/lookup":
                 return self.reply(json.dumps(self.app.job.state() if self.app.job else {}))
+            if p == "/api/instrumental":
+                return self.reply(json.dumps(self.app.inst.state()))
             m = re.fullmatch(r"/art/(c[0-9a-f]{16})", p)
             if m:
                 data = self.app.found_cover(m.group(1))
@@ -739,6 +744,12 @@ class Handler(BaseHTTPRequestHandler):
             if a.job:
                 a.job.stop = True
             return self.reply("true")
+        if p == "/api/instrumental":
+            d = json.loads(body)
+            return self.reply(json.dumps(a.inst.start(d.get("model"), d.get("songs"))))
+        m = re.fullmatch(r"/api/instrumental/(stop|clear|remove)", p)
+        if m:
+            return self.reply(json.dumps(getattr(a.inst, m.group(1))() is not False))
         if p == "/api/covers":
             for name in json.loads(body):
                 data = a.found_cover(name) if re.fullmatch(r"c[0-9a-f]{16}", name) else b""
@@ -836,7 +847,7 @@ def serve():
     def leave():  # no window for a while: nothing left running in the background
         while True:
             time.sleep(5)
-            if app.clients <= 0 and time.time() - app.last_client > 60:
+            if app.clients <= 0 and time.time() - app.last_client > 60 and not app.inst.busy:
                 log("no window open, closing")
                 srv.shutdown()
                 return
