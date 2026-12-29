@@ -61,7 +61,7 @@ with sync_playwright() as pw:
   shot('0-language'); ok('asks for a language the first time',pg.locator('.langs').count()==1); pg.click('[data-code=es]')
   try: pg.wait_for_function('LANG.on',timeout=25000); g=True
   except Exception: g=False
-  shot('0-spanish'); ok('installs Spanish from GitHub',g and 'carpeta' in pg.locator('.welcome').inner_text(),pg.locator('body').inner_text()[:300]); ev('langSheet()'); pg.click('[data-code=en]'); pg.wait_for_function('!LANG.on'); ev('closeSheet()')
+  shot('0-spanish'); t=pg.locator('.welcome').inner_text(); ok('installs Spanish from GitHub, and nothing stays in English',g and 'carpeta' in t and 'iTunes' in t and 'folder' not in t,pg.locator('body').inner_text()[:300]); ev('langSheet()'); pg.click('[data-code=en]'); pg.wait_for_function('!LANG.on'); ev('closeSheet()')
   ok('one window',len(windows())==1,windows()); shot('1-welcome'); ok('knows it is Windows',ev('DESKTOP.win&&DESKTOP.label')=='Windows PC'); ok('names the folder plainly',str(M) in pg.locator('.welcome').inner_text(),pg.locator('.welcome').inner_text())
   pg.click('[data-how=suggested]'); ok('makes the folder',until(M.is_dir))
   song('F/1 First.mp3','First',1); song('F/2 Second.m4a','Second',2); song('F/3 Third.flac','Third',3); song('F/4 Ñandú.opus','Fourth',4,extra=['-c:a','libopus']); song('F/5.ogg','Fifth',5); song('F/6.wav','Sixth',6); song('F/7.m4a','Lossless',7,extra=['-c:a','alac']); song('F/8.aiff','Eighth',8,extra=['-write_id3v2','1'])
@@ -95,12 +95,12 @@ with sync_playwright() as pw:
   ev('ask("/api/lookup",{genresOnly:true,songs:[{key:"F/1 First.mp3",title:"Blinding Lights",artist:"The Weeknd",album:"After Hours",dur:200000}]})'); until(lambda:not ev('ask("/api/lookup")')['running'],40); r=ev('ask("/api/lookup")'); ok('finds a genre on the real Deezer',bool(r['results'] and r['results'][0]['genre']),r); print('     ',r['results']); ev('ask("/api/lookup",{})')
   # lyrics, with the real engine and the real download
   def words(lines,to):
-    ev("()=>{if(!cur())playSongs([SONGS[0]],0,null,false);lyr=true;openNow()}"); pg.wait_for_timeout(1500)
+    ev("(playSongs([SONGS[0]],0,null,false),0)"); pg.wait_for_function('P.playing'); ev("(ACT.toggle(),go('lyrics'),0)"); pg.wait_for_selector('#lyr'); pg.wait_for_timeout(1500) # paused, so the song doesn't end meanwhile
     ev("L=>{LY={key:cur().key,at:-1,lines:L.map((s,i)=>({t:i*9000,s})),plain:''};fillLyrics();WORDS_IN.open()}",lines); pg.wait_for_selector('.wds'); pg.select_option('.wds [name=to]',to); pg.wait_for_timeout(200); pg.click('.wds .btn.main')
     try: pg.wait_for_selector('.ltr',timeout=240000)
     except Exception: pass
     return pg.locator('#lyr .ltr').all_inner_texts()
-  t=words(['La ciudad se durmió y yo sigo pensando en ti','Dime si esta noche vas a volver'],'en'); shot('10-lyrics'); ok('translates lyrics from Spanish',len(t)==2 and 'city' in t[0].lower() and 'tonight' in t[1].lower(),t); print('    ',t); ev('WORDS_IN.off()'); ev('closeNow()')
+  t=words(['La ciudad se durmió y yo sigo pensando en ti','Dime si esta noche vas a volver'],'en'); shot('10-lyrics'); ok('translates lyrics from Spanish',len(t)==2 and 'city' in t[0].lower() and 'tonight' in t[1].lower(),t); print('    ',t); ev('(WORDS_IN.off(),go("home"),0)')
   # Discord, played by a stand-in on the same kind of line
   import struct, threading; from multiprocessing.connection import Listener; got=[]
   def discord():
