@@ -40,8 +40,8 @@ function takeShared() { const t = Native.takeIncoming?.(); if (t) takeText(t).th
 /* ---------- liner notes ----------
    "a:album" and "s:song" hold your own note on each. "n:…" are the rest: pinned to a moment or a line, or from a friend. */
 const noteOf = k => k[1] === ':' && k[0] !== 'n' ? DB.notes[k]?.text || '' : '';
-const day = t => new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-const stamp = t => new Date(t).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const day = t => new Date(t).toLocaleDateString(LANG.code, { year: 'numeric', month: 'long', day: 'numeric' });
+const stamp = t => new Date(t).toLocaleString(LANG.code, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const loose = () => Object.entries(DB.notes).filter(([k, n]) => k[0] === 'n' && n.text).map(([id, n]) => ({ id, ...n }));
 // A friend's note names its song; which file that is here gets worked out as needed, so it can arrive before the music does.
 function settleNotes() { let find, any = 0; for (const n of Object.values(DB.notes)) if (n.text && n.from && n.of && !n.k && !n.a) { find ||= matcher(); if (n.of.al) { const a = [...ALBUMS.values()].find(a => norm(a.name) === norm(n.of.l) && (lead({ artist: a.artist }) === lead({ artist: n.of.a }) || !n.of.a)); if (a) { n.a = a.k; n.u = Date.now(); any++; } } else { const s = find(n.of); if (s) { n.k = s.key; n.u = Date.now(); any++; } } } if (any) save(); }
@@ -92,7 +92,7 @@ function takeNote(o) {
   const f = untag(o.of), text = str(o.x, 6000).trim(); if (!text || !(f.t || f.l)) return false;
   const made = num(o.m) || Date.now(), from = str(o.by, 40).trim() || 'A friend', id = 'n:r' + sha1(made + from + text + f.t + f.l).slice(0, 12); // the same note twice is one note
   DB.notes[id] = { text, made, got: Date.now(), from, of: { ...f, al: o.of[4] ? 1 : 0 }, ...(o.at != null ? { at: Math.max(0, num(o.at)) } : {}), ...(o.li ? { line: str(o.li, 500) } : {}), u: Date.now() };
-  settleNotes(); save(); go('notes'); render(); pushWidget(); toast(`Note from ${from}`); return true;
+  settleNotes(); save(); go('notes'); render(); pushWidget(); toast(tt`Note from ${from}`); return true;
 }
 function pushWidget() {
   if (!Native.widget) return; const pin = local.get('pinned', ''), all = Object.entries(DB.notes).filter(([, n]) => n.text), k = DB.notes[pin]?.text ? pin : (all.filter(([, n]) => n.from).sort((a, b) => b[1].got - a[1].got)[0] || all.sort((a, b) => b[1].made - a[1].made)[0])?.[0];
@@ -236,15 +236,15 @@ PAGES.mosaic = k => {
 };
 async function makeMosaic() {
   const me = MO, al = ALBUMS.get(me.k), cv = $('#mos'); if (!cv || !al) return; const all = new Map(); for (const a of shownAlbums()) { all.set(a.cover, a); for (const c of DB.albums[a.k]?.covers || []) if (!all.has(c)) all.set(c, a); } all.delete(al.cover);
-  const target = await picture(al.cover), T = []; let i = 0; for (const [c, a] of all) { const t = await tileOf(c); if (MO !== me || !cv.isConnected) return; if (t) T.push({ ...t, a, n: 0 }); if (++i % 12 === 0) { $('#mon').textContent = `Reading your covers: ${i} of ${all.size}`; await new Promise(r => setTimeout(r)); } }
-  if (!target || !T.length) { $('#mon').textContent = 'This album has no cover to copy.'; return; }
+  const target = await picture(al.cover), T = []; let i = 0; for (const [c, a] of all) { const t = await tileOf(c); if (MO !== me || !cv.isConnected) return; if (t) T.push({ ...t, a, n: 0 }); if (++i % 12 === 0) { $('#mon').textContent = tr(`Reading your covers: ${i} of ${all.size}`); await new Promise(r => setTimeout(r)); } }
+  if (!target || !T.length) { $('#mon').textContent = tr('This album has no cover to copy.'); return; }
   const paintIt = () => {
     const G = me.grid, S = cv.width, g = cv.getContext('2d'), q = S / G, s = Object.assign(document.createElement('canvas'), { width: G * 3, height: G * 3 }).getContext('2d', { willReadFrequently: true }); s.imageSmoothingQuality = 'high'; fit(s, target, 0, 0, G * 3, G * 3); const D = s.getImageData(0, 0, G * 3, G * 3).data, map = new Int32Array(G * G), order = [...map.keys()], R = random(7); for (const t of T) t.n = 0;
     for (let j = order.length - 1; j > 0; j--) { const k = Math.floor(R() * (j + 1)); [order[j], order[k]] = [order[k], order[j]]; } map.fill(-1); const fair = G * G / T.length; // each cover gets a fair number of turns before repeats cost it
     for (const at of order) { const x = at % G, y = Math.floor(at / G), w = []; for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) { const o = ((y * 3 + b) * G * 3 + x * 3 + a) * 4; w.push(D[o], D[o + 1], D[o + 2]); } const near = new Set(); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const m = map[(y + dy) * G + x + dx]; if (x + dx >= 0 && x + dx < G && y + dy >= 0 && y + dy < G && m >= 0) near.add(m); }
       let best = 0, low = Infinity; for (let t = 0; t < T.length; t++) { let e = 0; const v = T[t].v; for (let z = 0; z < 27; z++) e += (v[z] - w[z]) ** 2; e = e / 27 + 1800 * T[t].n / fair + (near.has(t) ? 2600 : 0); if (e < low) { low = e; best = t; } } T[best].n++; map[at] = best; }
     g.imageSmoothingQuality = 'high'; g.globalAlpha = 1; for (let at = 0; at < G * G; at++) { const x = at % G, y = Math.floor(at / G), X = Math.round(x * q), Y = Math.round(y * q); g.drawImage(T[map[at]].c, X, Y, Math.round((x + 1) * q) - X, Math.round((y + 1) * q) - Y); }
-    g.globalAlpha = me.tint / 100; fit(g, target, 0, 0, S, S); g.globalAlpha = 1; me.at = (x, y) => T[map[Math.floor(y * G) * G + Math.floor(x * G)]]?.a; const used = T.filter(t => t.n).length; $('#mon').textContent = `${(G * G).toLocaleString()} tiles from ${plural(used, 'cover')}`;
+    g.globalAlpha = me.tint / 100; fit(g, target, 0, 0, S, S); g.globalAlpha = 1; me.at = (x, y) => T[map[Math.floor(y * G) * G + Math.floor(x * G)]]?.a; const used = T.filter(t => t.n).length; $('#mon').textContent = tr(`${(G * G).toLocaleString()} tiles from ${plural(used, 'cover')}`);
   };
   me.paint = paintIt; paintIt();
 }
@@ -260,7 +260,7 @@ function planParty(x) {
   menu(`<div><h2>Listen together</h2><p class="mute">You’ll get a message to send. Everyone plays their own copy, starting at the same moment. When should it start?</p></div>`, [1, 2, 5, 15, 30].map(m => ['twins', `In ${plural(m, 'minute')}`, () => { invite(x.name, songs, Math.ceil((Date.now() + m * 6e4) / 1000) * 1000); }]));
 }
 async function invite(name, songs, t0) {
-  const text = `Listen to ${name} with me in Runout at ${new Date(t0).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}.\n${plural(songs.length, 'song')}, ${length(songs.reduce((n, s) => n + s.dur, 0))}\n\n${HOWTO}\n${await pack('p', { n: name, t: t0, by: myName(), s: songs.map(s => [s.title, s.artist, s.album, s.dur / 1000]) })}`;
+  const text = `Listen to ${name} with me in Runout at ${new Date(t0).toLocaleTimeString(LANG.code, { hour: 'numeric', minute: '2-digit' })}.\n${plural(songs.length, 'song')}, ${length(songs.reduce((n, s) => n + s.dur, 0))}\n\n${HOWTO}\n${await pack('p', { n: name, t: t0, by: myName(), s: songs.map(s => [s.title, s.artist, s.album, s.dur / 1000]) })}`;
   CD = null; joinParty({ name, t0, songs: songs.map(s => ({ s, t: s.title, dur: s.dur })) }); messageSheet('Send the invitation', 'Paste this into your chat. They can join late too: Runout catches them up.', text);
 }
 function takeInvite(o) {

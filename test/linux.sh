@@ -14,6 +14,7 @@ until_ 'xdotool search --onlyvisible --class app.crate.Crate'; W=$(xdotool searc
 ok "menu entry and icon" $([ -f $XDG_DATA_HOME/applications/app.crate.Crate.desktop ] && [ -f $XDG_DATA_HOME/icons/hicolor/512x512/apps/app.crate.Crate.png ] && echo 1)
 desktop-file-validate $XDG_DATA_HOME/applications/app.crate.Crate.desktop 2>/dev/null
 sleep 5; import -window root $T/lx1.png; eval $(xdotool getwindowgeometry --shell $W)
+xdotool key --clearmodifiers Escape; sleep 1 # the language question
 xdotool mousemove $((X+${CX:-380})) $((Y+${CY:-107})) click 1
 until_ '[ "$(playerctl status)" = Playing ]'; ok "plays, and media keys see it" $([ "$(playerctl status 2>/dev/null)" = Playing ] && echo 1) "$(playerctl -l 2>&1)"
 playerctl metadata --format '{{title}} by {{artist}}, {{album}}'; A=$(playerctl metadata title); playerctl next; sleep 2; ok "media key: next" $([ "$(playerctl metadata title)" != "$A" ] && echo 1)

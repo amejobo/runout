@@ -55,7 +55,7 @@ def same(a,b,k):
   s=slice(3000,n-3000); x=a[3000+at:n-3000+at]*k; y=b[3000:n-3000]; l=min(len(x),len(y)); return 10*np.log10((x[:l]**2).mean()/((x[:l]-y[:l])**2).mean()),at,len(b)-len(a)
 with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--autoplay-policy=no-user-gesture-required']); pg=b.new_page(viewport={'width':1280,'height':800}); er=[]; pg.on('pageerror',lambda e:er.append(str(e))); ev=pg.evaluate; shot=lambda n:pg.screenshot(path=f'{OUT}/inst-{n}.png')
-  pg.goto(f'http://127.0.0.1:{port}/'); pg.click('[data-how=suggested]'); pg.wait_for_function('SONGS.length==5',timeout=20000)
+  pg.goto(f'http://127.0.0.1:{port}/'); pg.click('[data-how=suggested]'); pg.wait_for_function('typeof SONGS!="undefined"&&SONGS.length==5',timeout=20000)
   done=lambda s=400:pg.wait_for_function('$("#sheet").dataset.kind=="inst"&&!!$("[data-act=inst-again]")',timeout=s*1000)
   S='SONGS.find(s=>s.title.startsWith("Paper"))'
   ev(f'playSongs([{S}],0,null,false)'); ev(f'songMenu({S})'); pg.wait_for_timeout(200); shot('menu'); pg.get_by_text('Make instrumental',exact=True).click(); pg.wait_for_selector('.ins input'); shot('ask'); t=pg.locator('#sheet').inner_text(); ok('says what it downloads, first',('Downloads about' in t) and 'never leaves' in t and not asked,t)

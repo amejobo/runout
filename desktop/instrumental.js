@@ -10,7 +10,7 @@ const INST = (() => {
   const madeOf = s => SONGS.find(x => x.key.startsWith(MADE) && plainTitle(base(x.title)) === plainTitle(s.title) && lead(x) === lead(s));
   const can = s => !s.key.startsWith(MADE);
   const pct = () => S.stage === 'song' ? (S.n + S.part) / S.total : S.part;
-  const what = () => S.stage === 'engine' ? 'Downloading what it needs, part 1 of 2' : S.stage === 'model' ? 'Downloading what it needs' + (S.first ? ', part 2 of 2' : '') : S.total > 1 ? `Song ${S.n + 1} of ${S.total}: ${S.title}` : S.title;
+  const what = () => S.stage === 'engine' ? 'Downloading what it needs, part 1 of 2' : S.stage === 'model' ? 'Downloading what it needs' + (S.first ? ', part 2 of 2' : '') : S.total > 1 ? tt`Song ${S.n + 1} of ${S.total}: ${S.title}` : mine(S.title);
   function left() {
     const k = S.stage + S.model, p = pct(); if (!mark || mark.k !== k || p < mark.p) mark = { k, p, t: Date.now() };
     const el = Date.now() - mark.t, d = p - mark.p; if (S.stage !== 'song' || el < 8000 || d < .01) return '';
@@ -19,15 +19,15 @@ const INST = (() => {
   function side() {
     let e = $('#inst'); if (!S.running) { e?.remove(); return; }
     if (!e) { $('#sidelists').insertAdjacentHTML('afterend', '<button id="inst" data-act="inst-open"><b></b><span class="cut"></span><progress max="1" aria-label="Making an instrumental"></progress></button>'); e = $('#inst'); }
-    e.querySelector('b').textContent = S.stage === 'song' ? 'Making instrumental' : 'Getting ready'; e.querySelector('span').textContent = S.stage === 'song' ? what() : `${Math.round(pct() * 100)}% downloaded`; e.querySelector('progress').value = pct();
+    e.querySelector('b').textContent = tr(S.stage === 'song' ? 'Making instrumental' : 'Getting ready'); e.querySelector('span').textContent = tr(S.stage === 'song' ? what() : `${Math.round(pct() * 100)}% downloaded`); e.querySelector('progress').value = pct();
   }
   const isOpen = () => !$('#sheet').hidden && $('#sheet').dataset.kind === 'inst';
   const head = (h, p) => `<div class="hd"><div><h2>${h}</h2>${p ? `<p class="mute">${p}</p>` : ''}</div></div>`;
   function draw(force) {
     const mode = S.running ? 'run' + S.stage + S.n : end ? 'end' : 'ask'; if (!force && !isOpen()) return;
-    if (!force && shown === mode) { if (S.running) { $('#instp').value = pct(); $('#instl').textContent = `${Math.round(pct() * 100)}%${left() ? '. ' + left() : ''}`; } return; }
+    if (!force && shown === mode) { if (S.running) { $('#instp').value = pct(); $('#instl').textContent = tr(`${Math.round(pct() * 100)}%${left() ? '. ' + left() : ''}`); } return; }
     shown = mode; const pad = 'style="padding:0 var(--pad) 10px"';
-    if (S.running) return sheet(head(S.stage === 'song' ? 'Making instrumental' : 'Getting ready', esc(what())) + `<div class="ins"><progress id="instp" max="1" value="${pct()}" aria-label="Progress"></progress><p class="mute" id="instl">${Math.round(pct() * 100)}%${left() ? '. ' + left() : ''}</p></div><p class="mute" ${pad}>You can close this and keep listening. It stops if you quit Runout.</p><div class="two cb"><button class="btn" data-act="inst-stop">Stop</button><button class="btn main" data-act="close-sheet">Keep listening</button></div>`, 'inst');
+    if (S.running) return sheet(head(S.stage === 'song' ? 'Making instrumental' : 'Getting ready', S.stage === 'song' ? esc(what()) : what()) + `<div class="ins"><progress id="instp" max="1" value="${pct()}" aria-label="Progress"></progress><p class="mute" id="instl">${Math.round(pct() * 100)}%${left() ? '. ' + left() : ''}</p></div><p class="mute" ${pad}>You can close this and keep listening. It stops if you quit Runout.</p><div class="two cb"><button class="btn" data-act="inst-stop">Stop</button><button class="btn main" data-act="close-sheet">Keep listening</button></div>`, 'inst');
     if (end) {
       const m = end.made.map(k => BYKEY.get(k)).filter(Boolean), f = end.failed;
       return sheet(head(m.length ? (m.length > 1 ? `${plural(m.length, 'instrumental')} ready` : 'Instrumental ready') : end.stop ? 'Stopped' : 'That didn’t work', m.length === 1 ? esc(m[0].title) : '')
@@ -51,7 +51,7 @@ const INST = (() => {
     if (s.model) { // it has just finished
       ask('/api/instrumental/clear', {}); end = s; mark = null; if (s.made.length) await refresh(true);
       const m = s.made.map(k => BYKEY.get(k)).filter(Boolean);
-      if (isOpen()) { shown = ''; draw(); } else toast(m.length === 1 ? `“${m[0].title}” is ready` : m.length ? `${plural(m.length, 'instrumental')} ready` : s.stop ? 'Stopped' : 'The instrumental didn’t work. Open it from the song’s menu to see why.');
+      if (isOpen()) { shown = ''; draw(); } else toast(m.length === 1 ? tt`“${m[0].title}” is ready` : m.length ? `${plural(m.length, 'instrumental')} ready` : s.stop ? 'Stopped' : 'The instrumental didn’t work. Open it from the song’s menu to see why.');
       if (!s.made.length && !s.stop && !isOpen()) told = songs[0]?.key; // so the menu shows what happened first
       else if (!isOpen()) end = null;
     }

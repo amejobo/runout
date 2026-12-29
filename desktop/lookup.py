@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 DEEZER = os.environ.get("CRATE_DEEZER", "https://api.deezer.com")
 LRCLIB = os.environ.get("CRATE_LRCLIB", "https://lrclib.net")
-AGENT = "Runout/2.8 (music player for local files)"
+AGENT = "Runout/2.9 (music player for local files)"
 
 NOISE = re.compile(r"\b(official|video|audio|lyrics?|letra|visuali[sz]er|hd|hq|4k|explicit|mv|m/v|prod\.?|colou?r coded|full song|free download|con letra|video ?clip|music video)\b", re.I)
 VERSIONS = {"live": r"\b(live|en vivo|ao vivo|unplugged)\b", "remix": r"\b(remix|rmx|mashup|bootleg)\b", "acoustic": r"\b(acoustic|ac[uú]stic[oa])\b", "instrumental": r"\b(instrumental|karaoke|backing track)\b",
@@ -413,3 +413,17 @@ def cover_name(data):
 
 def lyrics_name(key):
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:16] + ".json"
+
+
+def cover_url(song):
+    """The address of an album's picture in Deezer's catalog, for showing on Discord. Nothing when it isn't clearly the same song."""
+    artist, title = song.get("artist") or "", song.get("title") or ""
+    if not artist or not title:
+        return ""
+    best = (0, "")
+    for h in (Net().deezer("/search", q=("%s %s" % (artist, plain(title)))[:200], limit=15) or {}).get("data", []):
+        al = h.get("album") or {}
+        url = al.get("cover_big") or al.get("cover_medium") or ""
+        if url.startswith("https://") and alike_artist(artist, h["artist"]["name"]) > .8 and alike(plain(title), plain(h["title"])) > .8:
+            best = max(best, (1 + alike(song.get("album") or "", al.get("title") or ""), url))
+    return best[1]

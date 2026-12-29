@@ -10,7 +10,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * The only way out to the internet: asks Deezer or LRCLIB, and nobody else, when the page looks something up.
+ * The only way out to the internet, and only to these: Deezer or LRCLIB when the page looks something up, and when a language is
+ * picked, this project's own page on GitHub and the files Mozilla keeps for translating.
  * Reads as one line, the status or 0 for no answer, then the text; for a picture, the name it was put away under.
  * Nothing is sent until the first read, which happens on a thread of its own and so holds up nothing else.
  */
@@ -25,7 +26,20 @@ final class Net extends InputStream {
     static boolean allowed(URL u, boolean picture) {
         String h = u.getHost().toLowerCase(java.util.Locale.ROOT);
         if (!u.getProtocol().equals("https") || u.getPort() != -1 || u.getUserInfo() != null) return false;
-        return picture ? h.endsWith(".dzcdn.net") || h.endsWith(".deezer.com") : h.equals("api.deezer.com") || h.equals("lrclib.net");
+        return picture ? h.endsWith(".dzcdn.net") || h.endsWith(".deezer.com") : h.equals("api.deezer.com") || h.equals("lrclib.net") || h.equals("raw.githubusercontent.com") && u.getPath().startsWith("/amejobo/runout/main/languages/");
+    }
+
+    /** A large file, handed over as it comes in rather than held here. Null when there is none to be had. */
+    static InputStream large(String url) {
+        try {
+            URL u = new URL(url);
+            if (!u.getProtocol().equals("https") || u.getPort() != -1 || u.getUserInfo() != null || !u.getHost().equals("firefox-settings-attachments.cdn.mozilla.net")) return null;
+            HttpURLConnection h = (HttpURLConnection) u.openConnection();
+            h.setConnectTimeout(15000);
+            h.setReadTimeout(30000);
+            h.setInstanceFollowRedirects(false);
+            return h.getResponseCode() == 200 ? h.getInputStream() : null;
+        } catch (IOException e) { android.util.Log.w("Runout", "language", e); return null; }
     }
 
     private byte[] answer() {

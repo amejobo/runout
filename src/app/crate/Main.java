@@ -144,6 +144,10 @@ public class Main extends Activity {
             if (p.equals("/api/lyrics")) return json(Store.lyrics(String.valueOf(u.getQueryParameter("k"))));
             if (p.equals("/net") || p.equals("/pic")) // the page asked to look something up
                 return ok("text/plain", new Net(this, String.valueOf(u.getQueryParameter("u")), p.equals("/pic")), "no-store");
+            if (p.equals("/big")) { // a model for translating lyrics
+                InputStream in = Net.large(String.valueOf(u.getQueryParameter("u")));
+                return in == null ? text(404, "Not Found", "text/plain", "") : ok("application/octet-stream", in, "no-store");
+            }
             if (p.equals("/api/player")) return json(Player.snapshot(this));
             String name = p.equals("/") ? "index.html" : p.substring(1);
             String type = name.endsWith(".html") ? "text/html" : name.endsWith(".js") ? "text/javascript"

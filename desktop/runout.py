@@ -17,8 +17,9 @@ sys.path.insert(0, str(HERE / "vendor"))
 import mutagen  # noqa: E402
 import lookup  # noqa: E402
 import instrumental  # noqa: E402
+import presence  # noqa: E402
 
-VERSION = "2.8"
+VERSION = "2.9"
 MAC = sys.platform == "darwin"
 WIN = sys.platform == "win32"
 HOME = Path.home()
@@ -26,6 +27,7 @@ DATA = Path(os.environ.get("CRATE_DATA") or (HOME / "Library/Application Support
 CACHE = DATA / "cache"
 os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", "")] + ([str(HERE.parent / "tools")] if WIN else ["/opt/homebrew/bin", "/usr/local/bin"]))  # apps don't get the terminal's PATH
 PORT = int(os.environ.get("CRATE_PORT", 47113))
+LANG_AT = tuple(x for x in os.environ.get("CRATE_LANGS", "").split() if x)  # the tests' stand-ins
 AUDIO = {".mp3", ".m4a", ".aac", ".flac", ".ogg", ".oga", ".opus", ".wav", ".aiff", ".aif", ".mka"}
 TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".flac": "audio/flac", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg", ".wav": "audio/wav", ".mka": "audio/x-matroska"}
 nfc = lambda s: unicodedata.normalize("NFC", s)
@@ -402,6 +404,7 @@ class App:
         self.bell = threading.Condition()
         self.lib = Library(self.cfg, self.changed)
         self.save_lock = threading.Lock()
+        self.discord = presence.Presence(self, lookup.cover_url, log)
         self.inst = instrumental.Instrumentals(self, DATA, CACHE, run, art)
 
     log = staticmethod(log)
@@ -603,10 +606,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(json.dumps(self.app.lyrics(parse_qs(urlsplit(self.path).query).get("k", [""])[0])))
             if p.startswith("/api/shared/"):
                 return self.reply(self.app.read_dir(p[12:]))
+            if p in ("/net", "/big"):  # a language, or a model for translating lyrics
+                return self.fetched(parse_qs(urlsplit(self.path).query).get("u", [""])[0], p == "/big")
             if p == "/api/lookup":
                 return self.reply(json.dumps(self.app.job.state() if self.app.job else {}))
             if p == "/api/instrumental":
                 return self.reply(json.dumps(self.app.inst.state()))
+            if p == "/api/discord":
+                return self.reply(json.dumps(self.app.discord.status()))
             m = re.fullmatch(r"/art/(c[0-9a-f]{16})", p)
             if m:
                 data = self.app.found_cover(m.group(1))
@@ -624,6 +631,27 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
 
     do_HEAD = do_GET
+
+    def fetched(self, url, big):
+        """Passes on a file from the two places languages come from, and nowhere else."""
+        homes = LANG_AT if LANG_AT else ("https://firefox-settings-attachments.cdn.mozilla.net/",) if big else ("https://raw.githubusercontent.com/amejobo/runout/main/languages/",)
+        if not url.startswith(tuple(homes)) or ".." in url:
+            return self.reply("" if big else "404\n", "text/plain", 404 if big else 200)
+        try:
+            with instrumental.Net().open(url) as r:
+                if not big:
+                    return self.reply("200\n" + r.read(4 << 20).decode("utf-8"), "text/plain")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", r.headers["Content-Length"])
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                shutil.copyfileobj(r, self.wfile, 1 << 17)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            raise
+        except (OSError, ValueError) as e:
+            log("language", repr(e))
+            return self.reply("" if big else "0\n", "text/plain", 404 if big else 200)
 
     def page(self, name):
         web = HERE / "web"
@@ -743,6 +771,9 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/lookup/stop":
             if a.job:
                 a.job.stop = True
+            return self.reply("true")
+        if p == "/api/discord":
+            a.discord.tell(json.loads(body))
             return self.reply("true")
         if p == "/api/instrumental":
             d = json.loads(body)

@@ -65,7 +65,7 @@ async function coversFound(rs) {
 async function pollFix() {
   clearTimeout(fxTimer);
   let s; try { s = await ask('/api/lookup'); } catch { s = null; }
-  if (!s || s.running) { if (s) FX = { mode: 'run', ...s }; const b = $('#fxbar'); if (b) { b.value = FX.done; $('#fxn').textContent = fxCount(); } fxTimer = setTimeout(pollFix, 700); return; }
+  if (!s || s.running) { if (s) FX = { mode: 'run', ...s }; const b = $('#fxbar'); if (b) { b.value = FX.done; $('#fxn').textContent = tr(fxCount()); } fxTimer = setTimeout(pollFix, 700); return; }
   if (s.kind === 'covers') {
     const ks = await coversFound(s.results || []);
     ask('/api/lookup', {}); // saved: a reload of this window must not add them again
@@ -131,7 +131,7 @@ function fixRow(r) {
   const s = BYKEY.get(r.key), v = r.set, m = (k, was) => v[k] ? `<mark>${esc(v[k])}</mark>` : esc(was), al = v.album || s.album;
   return `<label class="fr"><input type="checkbox" data-fx="${esc(r.key)}" ${r.on ? 'checked' : ''}><div><div class="cut">${esc(s.title)}</div><small class="cut">${esc([s.artist, s.album].filter(Boolean).join(', '))}</small></div>${v.cover ? cover(v.cover, al || s.title) : cover(coverOf(s), s.al?.name || s.title)}<div class="new"><div class="cut">${m('title', s.title)}</div><small class="cut">${m('artist', s.artist)}${al ? ', ' + m('album', s.album) : ''}${v.year ? `, <mark>${v.year}</mark>` : ''}${v.cover ? ', <mark>new cover</mark>' : ''}</small></div></label>`;
 }
-document.addEventListener('change', e => { const k = e.target.dataset?.fx; if (!k) return; FX.rs.find(r => r.key === k).on = e.target.checked; const n = picked().length, b = $('#fxapply'); b.textContent = `Use ${plural(n, 'suggestion')}`; b.disabled = !n; });
+document.addEventListener('change', e => { const k = e.target.dataset?.fx; if (!k) return; FX.rs.find(r => r.key === k).on = e.target.checked; const n = picked().length, b = $('#fxapply'); b.textContent = tr(`Use ${plural(n, 'suggestion')}`); b.disabled = !n; });
 async function findCovers(q) {
   const mine = CV, a = cvAlbum(), s = CV.s; CV.busy = true; CV.online ||= []; CV.q = q ?? [a ? a.artist : s.artist, a ? a.name : s.title].filter(x => x && x !== 'Various artists').join(' '); if (q) CV.online = []; drawCovers();
   let r = null; try { r = await ask('/api/coversearch', q ? { q } : { artist: a ? a.artist : s.artist, album: a ? a.name : '', titles: (s ? [s] : a.songs).map(x => x.title) }); } catch {}

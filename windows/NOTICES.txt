@@ -5,6 +5,11 @@ imageio-ffmpeg. Source: https://ffmpeg.org/download.html and https://github.com/
 Python (python\), PSF License, in python\LICENSE.txt. https://www.python.org
 Mutagen (app\vendor\mutagen), GNU GPL version 2 or later. https://github.com/quodlibet/mutagen
 Microsoft WebView2 libraries (Microsoft.Web.WebView2.*.dll, WebView2Loader.dll), BSD-style license, in licenses\WebView2.txt.
+Bergamot Translator (app\assets\bergamot.js and bergamot.wasm), Mozilla Public License 2.0. Translates lyrics.
+https://github.com/browsermt/bergamot-translator
+
+If you translate lyrics, Runout downloads Mozilla's translation models, Mozilla Public License 2.0.
+https://github.com/mozilla/firefox-translations-models
 
 If you make an instrumental, Runout downloads these the first time. They aren't part of the installer:
 ONNX Runtime, MIT license. https://github.com/microsoft/onnxruntime

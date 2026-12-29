@@ -26,7 +26,7 @@ def until(s,t=9):
   return False
 try:
   d.get(U); ok('page starts in WebKit',until('typeof SONGS!="undefined"&&SONGS.length==6',20)); print(js('navigator.userAgent'))
-  js('(window.ERR=[],addEventListener("error",e=>ERR.push(e.message)),1)'); until('!!document.querySelector("#view .tile,#view .spine")',15); d.find_element(By.CSS_SELECTOR,'#view .tile,#view .spine').click(); until('!!document.querySelector("#view .go")',8); d.find_element(By.CSS_SELECTOR,'#view .go').click()
+  js('(window.ERR=[],addEventListener("error",e=>ERR.push(e.message)),1)'); until('!!document.querySelector("#view .tile,#view .spine")',15); ok('asks for a language',until('!!document.querySelector(".langs")')); d.find_element(By.CSS_SELECTOR,'[data-code=en]').click(); time.sleep(.5); d.find_element(By.CSS_SELECTOR,'#view .tile,#view .spine').click(); until('!!document.querySelector("#view .go")',8); d.find_element(By.CSS_SELECTOR,'#view .go').click()
   ok('MP3 plays',until('P.playing&&nowPos()>800&&P.dur>4500')); d.save_screenshot('/tmp/dshots/wk1.png')
   d.find_element(By.CSS_SELECTOR,'#mini [data-act=lyrics]').click(); ok('lyrics follow',until('/line [1-4]/.test($("#lyr .on")?.textContent)')); d.save_screenshot('/tmp/dshots/wk2.png')
   ok('next song starts by itself',until('P.i==1&&P.playing&&nowPos()>500',12),js('JSON.stringify([P.i,P.playing,nowPos()])'))
@@ -53,6 +53,8 @@ try:
   until('!measuring',40); js('(settings(),1)'); time.sleep(.5)
   for m in ('room','wide','orbit','off'): d.find_element(By.CSS_SELECTOR,f'#space [data-m={m}]').click(); time.sleep(3); L[m]=heard(4)
   print({k:(round(v[0],3),round(v[1],4),v[2]) for k,v in L.items()}); ok('and it really is 3D: the other ear hears it too',L['off'][2][1]<.002 and all(L[m][2][1]>.004 for m in('room','wide','orbit')),L); ok('3D sound is heard, and as loud',L['before'][0]>.02 and all(.6<v[0]/L['before'][0]<1.7 for v in L.values()),L); ok('without clicks or gaps',all(v[1]<=1 for v in L.values()),L); js('(Native.volume(.25),1)'); time.sleep(.4); v=heard()[0]; ok('volume works through it',.15<v/L['off'][0]<.4,v/L['off'][0]); js('(Native.volume(1),closeSheet(),1)')
+  # the lyric translator: its engine starts, and downloads can be kept
+  js('''(async()=>{const T=WORDS_IN.test;window.WI=[];try{const b=await(await fetch("bergamot.wasm")).arrayBuffer(),h=await T.sha(new TextEncoder().encode("abc").buffer);WI.push(h==="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");WI.push((await T.onSide({sha:new TextEncoder().encode("abc").buffer}))===h);await T.onSide({wasm:b},[b]);WI.push((await T.onSide({has:1}))[0]);await new Promise((ok,no)=>{const r=indexedDB.open("try",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onerror=no;r.onsuccess=()=>{const t=r.result.transaction("f","readwrite");t.objectStore("f").put(new ArrayBuffer(2e7),"k");t.oncomplete=ok;t.onerror=no}});WI.push(true)}catch(e){WI.push(String(e))}})(),1'''); until('WI.length>=4||WI.some(x=>x!==true)',30); ok('the lyric translator starts',js('WI')==[True]*4,js('WI'))
   print('errors',js('ERR'))
 finally: d.quit(); app.terminate()
 print(open(T/'log').read()[-400:]); print('FAILED' if fails else 'ALL PASSED')

@@ -34,7 +34,8 @@ void js(NSString *code) {
     });
 }
 
-/** The only way out to the internet: asks Deezer or LRCLIB, and nobody else, when the page looks something up.
+/** The only way out to the internet, and only to these: Deezer or LRCLIB when the page looks something up, and when a language
+    is picked, this project's own page on GitHub and the files Mozilla keeps for translating.
     Answers with one line, the status or 0 for no answer, then the text; for a picture, the name it was put away under. */
 - (void)ask:(NSURL *)u for:(id<WKURLSchemeTask>)task {
     static NSURLSession *net; static dispatch_once_t once;
@@ -43,7 +44,7 @@ void js(NSString *code) {
         c.timeoutIntervalForRequest = 20; c.HTTPAdditionalHeaders = @{ @"User-Agent": @"Runout (music player for local files)" };
         net = [NSURLSession sessionWithConfiguration:c];
     });
-    BOOL picture = [u.path isEqualToString:@"/pic"]; NSString *to = @"";
+    BOOL large = [u.path isEqualToString:@"/big"], picture = [u.path isEqualToString:@"/pic"]; NSString *to = @"";
     for (NSURLQueryItem *q in [NSURLComponents componentsWithURL:u resolvingAgainstBaseURL:NO].queryItems) if ([q.name isEqualToString:@"u"]) to = q.value ?: @"";
     NSURL *t = [NSURL URLWithString:to];
     void (^say)(NSString *, NSData *) = ^(NSString *line, NSData *rest) {
@@ -51,6 +52,15 @@ void js(NSString *code) {
         if (rest) [d appendData:rest];
         dispatch_async(dispatch_get_main_queue(), ^{ [self send:d type:@"text/plain; charset=utf-8" cache:@"no-store" to:task url:u]; });
     };
+    if (large) { // a model for translating lyrics
+        BOOL ok = [t.scheme isEqualToString:@"https"] && !t.port && !t.user && [t.host isEqualToString:@"firefox-settings-attachments.cdn.mozilla.net"];
+        void (^give)(NSData *) = ^(NSData *d) { dispatch_async(dispatch_get_main_queue(), ^{ [self send:d type:@"application/octet-stream" cache:@"no-store" to:task url:u]; }); };
+        if (!ok) { give(nil); return; }
+        [[net dataTaskWithURL:t completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+            give(!e && [r isKindOfClass:[NSHTTPURLResponse class]] && ((NSHTTPURLResponse *)r).statusCode == 200 && d.length < 80 << 20 ? d : nil);
+        }] resume];
+        return;
+    }
     if (![Files allowed:t picture:picture]) { say(@"404", nil); return; }
     [[net dataTaskWithURL:t completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
         NSInteger code = [r isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)r).statusCode : 0;
@@ -70,7 +80,7 @@ void js(NSString *code) {
 + (BOOL)allowed:(NSURL *)u picture:(BOOL)picture {
     NSString *h = u.host.lowercaseString;
     if (!h || ![u.scheme isEqualToString:@"https"] || u.port || u.user) return NO;
-    return picture ? [h hasSuffix:@".dzcdn.net"] || [h hasSuffix:@".deezer.com"] : [h isEqualToString:@"api.deezer.com"] || [h isEqualToString:@"lrclib.net"];
+    return picture ? [h hasSuffix:@".dzcdn.net"] || [h hasSuffix:@".deezer.com"] : [h isEqualToString:@"api.deezer.com"] || [h isEqualToString:@"lrclib.net"] || ([h isEqualToString:@"raw.githubusercontent.com"] && [u.path hasPrefix:@"/amejobo/runout/main/languages/"]);
 }
 
 - (void)webView:(WKWebView *)w stopURLSchemeTask:(id<WKURLSchemeTask>)task { [open removeObject:task]; }

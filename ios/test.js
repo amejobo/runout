@@ -8,7 +8,10 @@
   addEventListener('load', async () => {
     try {
       say('page loaded on ' + navigator.userAgent);
-      ok('songs found', await until(() => SONGS.length === 4), typeof SONGS === 'undefined' ? 'no page' : SONGS.map(s => s.key)); await shot('home');
+      ok('songs found', await until(() => SONGS.length === 4), typeof SONGS === 'undefined' ? 'no page' : SONGS.map(s => s.key));
+      // the language question, and one installed from GitHub
+      ok('asks for a language the first time', await until(() => $('.langs'), 20000)); await shot('language'); $('[data-code=ja]')?.click(); ok('installs Japanese', await until(() => LANG.on && $('#tabs').textContent.includes('ライブラリ'), 25000), $('#tabs').textContent); closeSheet(); await shot('japanese');
+      langSheet(); await wait(400); $('[data-code=en]').click(); await wait(400); closeSheet(); ok('and back to English', !LANG.on && $('#tabs').textContent.includes('Library')); await shot('home');
       const by = t => SONGS.find(s => s.title === t), a = by('First light'), b = by('Second wind'), c = by('Third rail');
       for (const [n, s, i] of [['MP3', a, 1], ['M4A', b, 2], ['FLAC', c, 3]]) ok(n + ' tags', s && s.artist === 'The Lamplighters' && s.album === 'Test Pressing' && s.track === i && s.year === 2021 && Math.abs(s.dur - 14000) < 200, s && [s.artist, s.album, s.track, s.year, s.dur]);
       ok('genres', a?.genres.join() === 'Dream Pop' && b?.genres.join() === 'Trap Latino' && c?.genres.join() === 'Jazz,Fusion', RAW.map(r => r[13]));
@@ -36,6 +39,11 @@
       setSound({ mode: 'off' }); send('jump', 0); await wait(500); send('toggle', ''); await wait(300); await shot('player'); setLook({ now: 'cassette' }); ok('cassette', !!$('#now .tape .hb')); await shot('tape'); setLook({ now: 'covers' });
       // the parts that differ between browsers
       ACT.lyrics({}); ok('lyrics from the .lrc', await until(() => LY.lines?.length === 3), LY); await shot('lyrics');
+      { // lyrics, with the real engine and the real download
+        LY = { key: cur().key + 'x', at: -1, lines: ['La ciudad se durmió y yo sigo pensando en ti', 'Dime si esta noche vas a volver'].map((s, i) => ({ t: i * 9000, s })), plain: '' }; fillLyrics(); WORDS_IN.open(); await until(() => $('.wds')); const f = $('.wds [name=to]'); f.value = 'en'; f.dispatchEvent(new Event('change', { bubbles: true })); await wait(300); const t0 = Date.now(); $('.wds .btn.main').click();
+        await until(() => $('.ltr') || $('#toast').textContent.includes('Couldn') || $('#toast').textContent.includes('didn’t'), 240000); const t = [...document.querySelectorAll('.ltr')].map(x => x.textContent); say('     ' + JSON.stringify([t, Date.now() - t0])); ok('translates lyrics from Spanish', t.length === 2 && /city/i.test(t[0]) && /tonight/i.test(t[1]), [t, $('#toast').textContent]); await shot('translated'); WORDS_IN.off();
+        ok('not from anywhere else', (await fetch('/big?u=' + encodeURIComponent('https://example.com/x'))).status !== 200); await fillLyrics();
+      }
       const name = await Native.addCover(jpeg(Object.assign(document.createElement('canvas'), { width: 60, height: 60 }))); ok('saves a picture', /^c[0-9a-f]{16}$/.test(name) && (await fetch('/art/' + name)).ok, name);
       const m = await pack('n', { of: tag(b), x: 'hello', m: 5, by: 'Jo' }); ok('messages', m.startsWith('runout1n') && await takeText(m) && loose()[0]?.k === b.key, m);
       DB.likes[a.key] = { on: 1, u: Date.now() }; save(true); await wait(900); ok('saved to the folder', (await fetch('/api/data').then(r => r.json())).filter(d => d.likes?.[a.key]).length === 2);

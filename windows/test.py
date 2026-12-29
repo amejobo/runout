@@ -56,6 +56,12 @@ with sync_playwright() as pw:
     got[1].wait_for_function('typeof ACT!=="undefined"'); return got
   b,pg=attach(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); ev=pg.evaluate
   shot=lambda n:(pg.wait_for_timeout(700),ImageGrab.grab().save(R/(n+'.png')))
+  try: pg.wait_for_selector('.langs',timeout=15000)
+  except Exception: pass
+  shot('0-language'); ok('asks for a language the first time',pg.locator('.langs').count()==1); pg.click('[data-code=es]')
+  try: pg.wait_for_function('LANG.on',timeout=25000); g=True
+  except Exception: g=False
+  shot('0-spanish'); ok('installs Spanish from GitHub',g and 'carpeta' in pg.locator('.welcome').inner_text(),pg.locator('body').inner_text()[:300]); ev('langSheet()'); pg.click('[data-code=en]'); pg.wait_for_function('!LANG.on'); ev('closeSheet()')
   ok('one window',len(windows())==1,windows()); shot('1-welcome'); ok('knows it is Windows',ev('DESKTOP.win&&DESKTOP.label')=='Windows PC'); ok('names the folder plainly',str(M) in pg.locator('.welcome').inner_text(),pg.locator('.welcome').inner_text())
   pg.click('[data-how=suggested]'); ok('makes the folder',until(M.is_dir))
   song('F/1 First.mp3','First',1); song('F/2 Second.m4a','Second',2); song('F/3 Third.flac','Third',3); song('F/4 Ñandú.opus','Fourth',4,extra=['-c:a','libopus']); song('F/5.ogg','Fifth',5); song('F/6.wav','Sixth',6); song('F/7.m4a','Lossless',7,extra=['-c:a','alac']); song('F/8.aiff','Eighth',8,extra=['-write_id3v2','1'])
@@ -87,6 +93,24 @@ with sync_playwright() as pw:
   ev('document.fonts.ready.then(()=>true)'); ok('its own typefaces',ev('[...document.fonts].some(f=>f.status=="loaded")')); ev('settings()'); shot('4-settings'); ev('closeSheet()')
   ev(f'playSongs([{by("Third")},{by("First")}],0,null,false)'); pg.wait_for_function('P.playing&&nowPos()>300'); ok('3D sound turns on',ev('Native.space("wide")')); ev('SND.space="wide"'); pg.wait_for_timeout(5500); ok('and is really heard',ev('SND.space')=='wide' and ev('P.playing')); ev('Native.space("off")'); ev('SND.space="off"')
   ev('ask("/api/lookup",{genresOnly:true,songs:[{key:"F/1 First.mp3",title:"Blinding Lights",artist:"The Weeknd",album:"After Hours",dur:200000}]})'); until(lambda:not ev('ask("/api/lookup")')['running'],40); r=ev('ask("/api/lookup")'); ok('finds a genre on the real Deezer',bool(r['results'] and r['results'][0]['genre']),r); print('     ',r['results']); ev('ask("/api/lookup",{})')
+  # lyrics, with the real engine and the real download
+  def words(lines,to):
+    ev("L=>{if(!cur())playSongs([SONGS[0]],0,null,false);openNow();lyr=true;LY={key:cur().key+Math.random(),at:-1,lines:L.map((s,i)=>({t:i*9000,s})),plain:''};drawNow();fillLyrics();WORDS_IN.open()}",lines); pg.wait_for_selector('.wds'); pg.select_option('.wds [name=to]',to); pg.wait_for_timeout(200); pg.click('.wds .btn.main')
+    try: pg.wait_for_selector('.ltr',timeout=240000)
+    except Exception: pass
+    return pg.locator('#lyr .ltr').all_inner_texts()
+  t=words(['La ciudad se durmió y yo sigo pensando en ti','Dime si esta noche vas a volver'],'en'); shot('10-lyrics'); ok('translates lyrics from Spanish',len(t)==2 and 'city' in t[0].lower() and 'tonight' in t[1].lower(),t); print('    ',t); ev('WORDS_IN.off()'); ev('closeNow()')
+  # Discord, played by a stand-in on the same kind of line
+  import struct, threading; from multiprocessing.connection import Listener; got=[]
+  def discord():
+    c=Listener(r'\\.\pipe\discord-ipc-0','AF_PIPE').accept(); say=lambda op,d:(lambda b:c.send_bytes(struct.pack('<II',op,len(b))+b))(json.dumps(d).encode())
+    try:
+      while True:
+        m=c.recv_bytes(); op,n=struct.unpack('<II',m[:8]); d=json.loads(m[8:]); got.append(d); say(1,{'evt':'READY'} if op==0 else {'evt':None,'nonce':d['nonce']})
+    except (OSError,EOFError): got.append('closed')
+  threading.Thread(target=discord,daemon=True).start(); ev(f'playSongs([{by("Third")}],0,null,false)'); pg.wait_for_function('P.playing&&nowPos()>300'); ev('settings()'); pg.locator('#dsc').scroll_into_view_if_needed(); pg.check('[data-dsc=on]'); pg.wait_for_timeout(300)
+  if pg.locator('#dscid input').count(): pg.fill('#dscid input','123456789012345678'); pg.click('#dscid .btn')
+  ok('shows the song on Discord',until(lambda:len(got)>1 and got[1]['args']['activity']['details'] in ('Third','3 Third'),25),got); shot('11-discord'); pg.uncheck('[data-dsc=on]'); ok('and leaves when turned off',until(lambda:'closed' in got,15),got[-1:]); ev('closeSheet()')
   # an instrumental, with the real download
   ev('INST.open([BYKEY.get("F/1 First.mp3")])'); pg.wait_for_selector('.ins input'); shot('8-instrumental'); pg.click('[data-act=inst-go]')
   try: pg.wait_for_selector('[data-act=inst-again]',timeout=400000)

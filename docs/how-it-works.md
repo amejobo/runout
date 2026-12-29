@@ -40,6 +40,17 @@ Approved titles and albums are saved as edits. Covers go in `Crate/covers`, lyri
 so other devices get them through sync. `test/lookup.py` runs it against stand-ins for both services.
 Phones do the same in `assets/look.js`, asking through `Net.java` or `App.m`, which refuse any other address. `test/look.py` checks that both reach the same answers.
 
+## Languages
+English stays in the source, and each English sentence is its own key. `assets/lang.js` swaps sentences as they reach the page, so no other code needs to know.
+Anything that belongs to the listener (titles, names, folders) is marked by `esc()` and never translated. [languages/](../languages) has the files and how to add one.
+
+Lyrics are translated on the device by Bergamot (`assets/bergamot.js` and `.wasm`, from npm's `@browsermt/bergamot-translator` 0.4.9) with Mozilla's models, each checked
+against a fingerprint and kept in the page's own storage. Most pairs go through English. `test/languages.py` tries it all with stand-ins.
+
+## Discord
+`desktop/presence.py` speaks to the Discord app on the same computer over its local socket or pipe, and to nothing else. It says "Listening to Runout" with the title, artist, album and
+times, and clears it when you pause. Phones can't: Discord has no such line there. `test/discord.py` plays the part of Discord.
+
 ## The Mac window
 `desktop/Runout.m` is the app's own window: a web view from macOS around the page `runout.py` serves. The installer compiles it with
 Apple's command line tools. Without them, or if that fails (see `build.txt` in the settings folder), Runout opens in the default browser.
