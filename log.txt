@@ -1,0 +1,150 @@
+en>bs 2.0 lex:3.2 vocab:0.8 model:31.6
+bs>en 2.0 lex:5.2 vocab:0.8 model:31.6
+en>pl 2.1 vocab:0.8 model:31.6 lex:3.5
+en>pt 2.1 vocab:0.8 lex:4.0 model:31.6
+en>nl 2.1 model:31.6 vocab:0.8 lex:4.0
+en>es 2.1 model:31.6 vocab:0.8 lex:4.2
+en>de 2.1 model:31.6 vocab:0.8 lex:4.3
+en>it 2.1 model:31.6 vocab:0.8 lex:4.1
+en>fr 2.0 vocab:0.8 lex:4.4 model:31.6
+en>fi 2.0 model:31.6 lex:3.5 vocab:0.8
+en>et 2.0 vocab:0.8 model:31.6 lex:3.5
+en>cs 2.0 lex:3.6 vocab:0.8 model:31.6
+pl>en 2.0 lex:5.0 model:31.6 vocab:0.8
+en>bg 2.0 vocab:0.9 lex:3.1 model:31.6
+en>ja 2.3 srcvocab:0.8 model:43.8 trgvocab:0.8 lex:4.1
+en>zh-Hans 2.2 model:43.8 srcvocab:0.8 trgvocab:0.8 lex:6.5
+pt>en 2.0 vocab:0.8 lex:4.6 model:31.6
+nl>en 2.0 vocab:0.8 model:31.6 lex:4.9
+it>en 2.0 lex:4.7 vocab:0.8 model:31.6
+fr>en 2.0 lex:4.8 model:31.6 vocab:0.8
+fi>en 2.0 model:31.6 vocab:0.8 lex:5.2
+et>en 2.0 lex:4.6 model:31.6 vocab:0.8
+de>en 2.0 vocab:0.8 lex:4.9 model:31.6
+bg>en 2.0 vocab:0.9 lex:4.4 model:31.6
+es>en 2.0 model:31.6 lex:4.6 vocab:0.8
+cs>en 2.0 model:31.6 vocab:0.8 lex:5.0
+ar>en 2.2 vocab:0.9 model:31.6 lex:4.6
+en>ar 2.2 vocab:0.9 lex:3.1 model:31.6
+ca>en 2.0 lex:4.4 vocab:0.8 model:31.6
+en>ca 2.0 vocab:0.8 model:31.6 lex:4.3
+en>uk 2.2 vocab:0.9 lex:3.1 model:31.6
+bn>en 1.0 model:17.1 lex:4.8 vocab:1.0
+en>fa 1.1 model:17.1 lex:3.6 vocab:0.8
+en>is 2.0 model:31.6 lex:3.8 vocab:0.8
+is>en 2.0 model:31.6 lex:4.0 vocab:0.8
+en>ru 2.1 lex:2.8 vocab:0.9 model:31.6
+zh-Hans>en 2.1 vocab:1.4 model:44.0 lex:9.2
+ko>en 2.1 model:44.0 lex:8.6 vocab:1.4
+ja>en 2.1 lex:9.3 model:44.0 vocab:1.4
+en>ko 2.1 trgvocab:0.8 lex:6.4 srcvocab:0.8 model:43.8
+sl>en 2.1 model:31.6 vocab:0.8 lex:4.3
+en>sl 2.1 model:31.6 lex:3.4 vocab:0.8
+en>sk 2.1 model:31.6 lex:3.4 vocab:0.8
+en>lv 2.1 model:31.6 vocab:0.8 lex:3.4
+en>lt 2.1 lex:3.4 vocab:0.8 model:31.6
+fa>en 1.0 model:17.1 lex:3.9 vocab:0.8
+gu>en 1.0 model:17.1 vocab:1.0 lex:4.2
+he>en 1.0 lex:4.6 vocab:0.8 model:17.1
+hi>en 1.0 model:17.1 vocab:0.9 lex:4.6
+ml>en 1.0 lex:5.0 model:17.1 vocab:1.1
+kn>en 1.0 model:17.1 lex:4.7 vocab:1.1
+ms>en 1.0 vocab:0.8 lex:4.4 model:17.1
+te>en 1.0 lex:4.8 model:17.1 vocab:1.1
+sq>en 1.0 model:17.1 vocab:0.8 lex:4.3
+en>bn 1.0 model:17.1 vocab:1.0 lex:3.2
+en>gu 1.0 vocab:1.0 lex:3.2 model:17.1
+en>he 1.0 vocab:0.8 model:17.1 lex:3.1
+en>hi 1.0 model:17.1 lex:3.5 vocab:0.9
+en>kn 1.0 vocab:1.1 model:17.1 lex:2.8
+en>ml 1.0 model:17.1 vocab:1.1 lex:2.5
+en>ms 1.0 model:17.1 lex:3.9 vocab:0.8
+en>te 1.0 model:17.1 lex:2.8 vocab:1.1
+en>el 1.0 lex:2.9 model:17.1 vocab:0.9
+en>ro 1.0 vocab:0.8 model:17.1 lex:3.7
+en>id 1.0 model:17.1 lex:3.5 vocab:0.8
+sv>en 1.0 model:17.1 vocab:0.8 lex:4.6
+en>sv 1.0 model:17.1 lex:3.9 vocab:0.8
+uk>en 1.1 model:17.1 lex:3.9 vocab:0.9
+el>en 1.1 lex:4.3 model:17.1 vocab:0.9
+en>tr 1.0 model:17.1 lex:3.3 vocab:0.8
+id>en 1.0 model:17.1 vocab:0.8 lex:4.1
+ro>en 1.0 vocab:0.8 model:17.1 lex:4.7
+en>hr 1.0 model:17.1 vocab:0.8 lex:3.3
+en>da 1.0 lex:3.9 model:17.1 vocab:0.8
+da>en 1.0 vocab:0.8 model:17.1 lex:4.5
+hr>en 1.0 model:17.1 lex:3.9 vocab:0.8
+lt>en 1.0 model:17.1 lex:4.7 vocab:0.8
+lv>en 1.0 model:17.1 vocab:0.8 lex:4.2
+sk>en 1.0 lex:4.9 vocab:0.8 model:17.1
+sr>en 1.0 lex:4.6 model:17.1 vocab:0.8
+vi>en 1.0 vocab:0.8 lex:3.9 model:17.1
+tr>en 1.0 vocab:0.8 lex:4.7 model:17.1
+== es>en load 877ms, 37ms a line
+  La ciudad se durmió y yo sigo pensando en ti  =>  The city fell asleep and I keep thinking of you
+  Dime si esta noche vas a volver  =>  Tell me if you're coming back tonight
+  No me llames, que ya no contesto  =>  Don't call me, I'm not answering anymore
+  Bailando hasta que salga el sol  =>  Dancing until the sun rises
+  Tu boca sabe a sal, mami, qué calor  =>  Your mouth knows salt, Mommy, what a heat
+  Se me fue el tren y me quedé en la estación  =>  I left the train and stayed at the station
+  together 180ms: The city fell asleep and I keep thinking of you / Tell me if you're coming back tonight / Don't call me, I'm not answering anymore / Dancing until the sun rises / Your mouth knows salt, Mommy, what a heat / I left the train and stayed at the station
+== fr>en load 799ms, 33ms a line
+  La lune se noie dans mon verre  =>  The moon drowned in my glass
+  J’ai laissé ton nom sur le quai  =>  I left your name on the platform
+  On danse encore, même sans musique  =>  We still dance, even without music
+  together 78ms: The moon drowns in my glass / I left your name on the platform / We still dance, even without music
+== ko>en load 1415ms, 35ms a line
+  비가 오면 네 생각이 나  =>  When it rains, I think of you.
+  불 꺼진 거리를 혼자 걸어  =>  Walk the street with the fire extinguished alone
+  우리 다시 만날 수 있을까  =>  Can we meet again?
+  together 80ms: When it rains, I think of you. / Walk the street with the fire extinguished alone / Can we meet again?
+== ja>en load 1208ms, 37ms a line
+  君の声が夜に溶けていく  =>  Your voice melts at night.
+  もう一度だけ笑ってほしい  =>  I just want you to laugh again.
+  終電を逃した駅で待ってる  =>  I'll be waiting at the station where I missed the last train.
+  together 84ms: Your voice melts at night. / I just want you to laugh again. / I'll be waiting at the station where I missed the last train.
+== pt>en load 774ms, 32ms a line
+  Saudade bate na porta de madrugada  =>  Saudade knocks on the door at dawn
+  O mar levou o que eu te disse  =>  The sea took what I told you
+  together 56ms: Saudade knocks on the door at dawn / The sea took what I told you
+== de>en load 661ms, 34ms a line
+  Der Regen kennt meinen Namen  =>  The rain knows my name
+  Wir tanzen, bis die Lichter ausgehen  =>  We dance until the lights go out
+  together 49ms: The rain knows my name / We dance until the lights go out
+== en>es load 768ms, 44ms a line
+  I left my heart in the back of your car  =>  Dejé mi corazón en la parte trasera de tu coche
+  Midnight keeps calling and I pick up the phone  =>  La medianoche sigue llamando y coja el teléfono
+  We were kids, burning slow like a cigarette  =>  somos niños, ardiendo lentamente como un cigarrillo
+  Don’t you let me down easy, let me down loud  =>  No me desates, me dejas caer fuerte
+  together 129ms: Dejé mi corazón en la parte trasera de tu coche / La medianoche sigue llamando y cojo el teléfono / éramos niños, ardiendo lentamente como un cigarrillo / No me decepes fácil, me decepcionas fuerte
+== en>fr load 979ms, 51ms a line
+  I left my heart in the back of your car  =>  J'ai laissé mon cœur à l'arrière de ta voiture
+  Midnight keeps calling and I pick up the phone  =>  Minuit continue d'appeler et je décrocupe le téléphone
+  We were kids, burning slow like a cigarette  =>  Nous étions des enfants, brûlant lentement comme une cigarette
+  Don’t you let me down easy, let me down loud  =>  Ne me laisse pas descendre facile, laisse-moi tomber à voix haute
+  together 131ms: J'ai laissé mon cœur à l'arrière de ta voiture / Minuit continue d'appeler et je décroche le téléphone / Nous étions des enfants, brûlant lentement comme une cigarette / Ne me laisse pas descendre facile, laisse-moi tomber à voix haute
+== en>ko load 1253ms, 48ms a line
+  I left my heart in the back of your car  =>  나는 당신의 차 뒤쪽에 내 마음을 떠났다.
+  Midnight keeps calling and I pick up the phone  =>  미드나잇이 계속 전화를 하고 전화를 줍는
+  We were kids, burning slow like a cigarette  =>  우리는 담배처럼 천천히 타는 아이들이었습니다.
+  Don’t you let me down easy, let me down loud  =>  Don't you let me down me easy, let me down sud (나를 쉽게 실망시키지 마, 나를 크게 내려놔
+  together 149ms: 나는 당신의 차 뒤쪽에 내 마음을 떠났다. / 미드나잇이 계속 전화를 하고 전화를 줍는다 / 우리는 담배처럼 천천히 타는 아이들이었습니다. / Don't you let me down me easy, let me down sick sud (나를 쉽게 실망시키지 마, 나를 크게
+== en>ja load 1140ms, 39ms a line
+  I left my heart in the back of your car  =>  私はあなたの車の後部に心の中を置いていった
+  Midnight keeps calling and I pick up the phone  =>  真夜中に電話がかかっていて、私は電話を取る
+  We were kids, burning slow like a cigarette  =>  私たちは子供の頃、煙草のようにゆっくりと燃えていた
+  Don’t you let me down easy, let me down loud  =>  簡単に私を落ち着かせてくれ、大声で下げて
+  together 129ms: 私はあなたの車の後部に心の中を置いていった / 真夜中に電話がかかってきたら、私は電話を取る / 私たちは子供の頃、煙草のようにゆっくりと燃えていた / 簡単に私を落ち着かせてくれ、大声で下げて
+== es>fr load 1298ms, 69ms a line
+  La ciudad se durmió y yo sigo pensando en ti  =>  La ville s'est endormie et je pense à toi
+  Dime si esta noche vas a volver  =>  Dis-moi si tu reviens ce soir
+  No me llames, que ya no contesto  =>  Ne m'appelle pas, je ne réponds plus
+  Bailando hasta que salga el sol  =>  Danser jusqu'à ce que le soleil se lève
+  Tu boca sabe a sal, mami, qué calor  =>  Ta bouche connaît du sel, maman, quelle chaleur
+  Se me fue el tren y me quedé en la estación  =>  J'ai quitté le train et je suis resté à la gare
+  together 370ms: La ville s'est endormie et je pense à toi / Dis-moi si tu reviens ce soir / Ne m'appelle pas, je ne réponds plus / Danser jusqu'à ce que le soleil se lève / Ta bouche connaît du sel, maman, quelle chaleur / J'ai quitté le train et je suis resté à la gare
+== ko>es load 1927ms, 58ms a line
+  비가 오면 네 생각이 나  =>  Cuando llueve, pienso en ti.
+  불 꺼진 거리를 혼자 걸어  =>  Camir por la calle con el fuego extinguido solo
+  우리 다시 만날 수 있을까  =>  ¿Podemos volver a vernos?
+  together 148ms: Cuando llueve, pienso en ti. / Camína por la calle con el fuego extinguido solo / ¿Podemos volver a vernos?
