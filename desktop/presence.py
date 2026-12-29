@@ -3,7 +3,7 @@ keeps open for this. Nothing happens until someone turns it on in Settings."""
 import json, os, re, struct, sys, threading, time, uuid
 from pathlib import Path
 
-APP_ID = os.environ.get("CRATE_DISCORD_ID", "")  # Runout's own number at discord.com/developers. It's public, not a secret
+APP_ID = os.environ.get("CRATE_DISCORD_ID", "1587615647297179650")  # Runout's own number at discord.com/developers. It's public, not a secret
 WIN = sys.platform == "win32"
 LOGO = "https://raw.githubusercontent.com/amejobo/runout/main/docs/logo.png"
 

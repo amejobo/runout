@@ -40,7 +40,7 @@ def discord():
       except OSError: return
       threading.Thread(target=talk,args=(c,),daemon=True).start()
   threading.Thread(target=run,daemon=True).start(); return s
-log=open(T/'log','w'); srv=subprocess.Popen([PY,str(PK/'runout.py'),'serve'],env=dict(os.environ,HOME=str(H),CRATE_DATA=str(D),CRATE_PORT=str(port),XDG_RUNTIME_DIR=str(T/'run'),CRATE_DISCORD_WAIT='0.3',CRATE_DEEZER=f'http://127.0.0.1:{web.server_port}'),stderr=log,stdout=log)
+log=open(T/'log','w'); srv=subprocess.Popen([PY,str(PK/'runout.py'),'serve'],env=dict(os.environ,HOME=str(H),CRATE_DATA=str(D),CRATE_PORT=str(port),XDG_RUNTIME_DIR=str(T/'run'),CRATE_DISCORD_WAIT='0.3',CRATE_DISCORD_ID=os.environ.get('OWN',''),CRATE_DEEZER=f'http://127.0.0.1:{web.server_port}'),stderr=log,stdout=log)
 def until(f,t=15):
   e=time.time()+t
   while time.time()<e:
