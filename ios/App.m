@@ -26,7 +26,7 @@ void js(NSString *code) {
     [open addObject:task];
     NSURL *u = task.request.URL;
     if ([u.path isEqualToString:@"/api/player"]) { [self send:[[Player one].snapshot dataUsingEncoding:NSUTF8StringEncoding] type:@"application/json" cache:@"no-store" to:task url:u]; return; }
-    if ([u.path isEqualToString:@"/net"] || [u.path isEqualToString:@"/pic"]) { [self ask:u for:task]; return; }
+    if ([u.path isEqualToString:@"/net"] || [u.path isEqualToString:@"/pic"] || [u.path isEqualToString:@"/big"]) { [self ask:u for:task]; return; }
     dispatch_async(work, ^{
         NSString *type = @"application/json", *cache = @"no-store";
         NSData *d = [self get:u type:&type cache:&cache];
