@@ -140,13 +140,16 @@ const FINDER = (() => {
     await Native.saveLyrics(song.key, JSON.stringify({ synced: d.syncedLyrics || '', plain: d.plainLyrics || '', instrumental: !!d.instrumental }));
     return d.syncedLyrics ? 'synced' : 'plain';
   }
+  const genresIn = al => (al?.genres?.data || []).filter(g => g.name).map(g => g.name.replace(/;/g, ',')).slice(0, 2).join('; '); // what Deezer files an album under
   async function look(song, job) {
-    const out = { key: song.key, set: {}, sure: false, found: false, lyrics: '', ex: '' }, [hit, read, score, off] = job.lyricsOnly ? [null, null, 0, 0] : await match(song);
+    const out = { key: song.key, set: {}, sure: false, found: false, lyrics: '', ex: '', genre: '' }, [hit, read, score, off] = job.lyricsOnly ? [null, null, 0, 0] : await match(song);
     if (hit && score >= .62) {
       out.found = true; out.sure = !!(score >= .86 && off <= 6 && read[0]);
-      if (!job.labelsOnly) out.set = await suggest(song, hit, read, job.albums);
+      if (!job.labelsOnly && !job.genresOnly) out.set = await suggest(song, hit, read, job.albums);
       if (out.sure) out.ex = label(hit);
+      if (out.sure && (song.genre || job.genresOnly)) { const id = hit.album.id; if (!job.albums.has(id)) job.albums.set(id, deezer('/album/' + id)); out.genre = genresIn(await job.albums.get(id)); }
     }
+    if (job.genresOnly) return out;
     const [artist, title] = out.sure ? [hit.artist.name, hit.title] : guesses(song)[0];
     if (!job.labelsOnly) out.lyrics = await lyrics(song, artist, title);
     if (!job.lyricsOnly) { const h = await saved(song.key); if (has(SWEARS, (h.synced || '') + '\n' + (h.plain || ''))) out.ex = 'E'; } // the words themselves settle it
@@ -200,7 +203,7 @@ const FINDER = (() => {
   // ---- a batch in the background, answering the same questions runout.py does
   let job = null;
   function start(d) {
-    const items = d.albums || d.songs, me = job = { kind: d.albums ? 'covers' : d.labelsOnly ? 'labels' : 'songs', ...d, items, albums: new Map(), done: 0, running: true, stop: false, error: '', results: [] }; let bad = 0;
+    const items = d.albums || d.songs, me = job = { kind: d.albums ? 'covers' : d.labelsOnly ? 'labels' : d.genresOnly ? 'genres' : 'songs', ...d, items, albums: new Map(), done: 0, running: true, stop: false, error: '', results: [] }; let bad = 0;
     pool(4, items, async (x, i) => {
       if (me.stop) return;
       try { me.results[i] = d.albums ? { key: x.key, found: await covers(x, true) } : await look(x, me); bad = 0; }

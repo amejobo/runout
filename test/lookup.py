@@ -13,7 +13,7 @@ c('Tití Me Preguntó','Bad Bunny','Un Verano Sin Ti',7,3,1,2022); c('Tití Me P
 c('Blinding Lights','The Weeknd','After Hours',8,9,1,2020); c('Blinding Lights','The Weeknd','Greatest Hits 2020',8,4,1,2021); c('Blinding Lights (Remix)','The Weeknd','Remixes',8,1,1,2020); c('Save Your Tears','The Weeknd','After Hours',6,11,1,2020)
 c('Paper Lantern (feat. June Okafor)','Odd Harbor','Slow Tide',6,2,1,2018); c('Completely Different','Somebody Else','Nope',6,1,1,2001)
 c('COLMILLO','Tainy','COLMILLO',6,1,1,2023); c('SCI-FI','Tainy','SCI-FI',6,1,1,2023); c('LO SIENTO BB:/','Tainy','LO SIENTO BB:/',6,1,1,2021); c('COLMILLO','Tainy','DATA',6,5,1,2023); c('Colmillo','Other Guy','Colmillo cover band',6,1,1,2020)
-down=[False]; asked=[]
+down=[False]; asked=[]; GEN=[0]
 fl=lambda s:re.sub(r'[^a-z0-9 ]','',s.lower().translate(str.maketrans('íóéáú','ioeau')))
 def tr(x): return {'id':x['id'],'type':'track','title':x['title'],'duration':x['dur'],'artist':{'id':1,'name':x['artist']},'album':{'id':x['id'],'title':x['album'],'cover_xl':base+'/cover/%d.jpg'%(sum(map(ord,x['album'])))}}
 class F(BaseHTTPRequestHandler):
@@ -28,7 +28,7 @@ class F(BaseHTTPRequestHandler):
     elif u.path=='/search/artist': o={'data':[{'id':1,'name':'Tainy','nb_fan':5,'picture_xl':'https://cdn-images.dzcdn.net/images/artist//1000x1000.jpg'},{'id':2,'name':'Tainy','nb_fan':9000,'picture_xl':base+'/cover/61.jpg'},{'id':3,'name':'Tainy','nb_fan':10,'picture_xl':base+'/cover/62.jpg'},{'id':4,'name':'Tainyy','nb_fan':99999,'picture_xl':base+'/cover/63.jpg'},{'id':5,'name':'Somebody Else','nb_fan':9,'picture_xl':base+'/cover/64.jpg'}] if 'tainy' in q['q'].lower() else []}
     elif u.path=='/album/901': o={'title':'Slow Tide','tracks':{'data':[{'title':'One <i>','duration':200},{'title':'Two','duration':250},{'title':'Three','duration':160}]}}
     elif u.path=='/album/902': o={'title':'Slow Tide Deluxe','tracks':{'data':[{'title':'x','duration':900},{'title':'y','duration':900}]}}
-    elif m: x=CAT[int(m[2])-1]; o={'track_position':x['track'],'disk_number':x['disc'],'release_date':'%d-01-02'%x['year']} if m[1]=='track' else {'artist':{'name':x['artist']},'release_date':'%d-01-02'%x['year']}
+    elif m: x=CAT[int(m[2])-1]; o={'track_position':x['track'],'disk_number':x['disc'],'release_date':'%d-01-02'%x['year']} if m[1]=='track' else dict({'artist':{'name':x['artist']},'release_date':'%d-01-02'%x['year']},**({'genres':{'data':[{'id':1,'name':'Rap/Hip Hop' if x['artist']=='Bad Bunny' else 'Pop'}]}} if GEN[0] else {}))
     elif u.path.startswith('/cover/'): n=int(u.path[7:-4]); b=io.BytesIO(); Image.new('RGB',(300,300),(n*7%200+30,n*13%200+30,n*29%200+30)).save(b,'JPEG'); o=None; t='image/jpeg'
     elif u.path=='/api/get':
       if fl(q['track_name']).startswith('titi') and abs(int(q['duration'])-7)<=2: o={'syncedLyrics':'\n'.join('[00:%02d.00]Invented line %d'%(i,i) for i in range(7)),'plainLyrics':'x','instrumental':False}
@@ -72,6 +72,9 @@ with sync_playwright() as pw:
   ok('cover shows',ev('fetch("/art/"+BYKEY.get("rip2.mp3").cover).then(r=>r.status)')==200); ok('audio files untouched',all(p.read_bytes()==d for p,d in before.items()))
   ev('playSongs([SONGS.find(s=>s.key.includes("Cr8K"))],0,null,false)'); pg.wait_for_function('nowPos()>300'); pg.click('#mini [data-act=lyrics]'); pg.wait_for_timeout(1500); on=pg.locator('#lyr .on').inner_text(); shot('23-lyrics'); ok('lyrics follow on the computer',re.match('Invented line [1-4]',on),on)
   pg.click('#mini [data-act=lyrics]'); ev('playSongs([BYKEY.get("mystery voice memo.mp3")],0,null,false)'); pg.click('#mini [data-act=lyrics]'); pg.wait_for_selector('.nolyr'); pg.click('[data-act=get-lyrics]'); pg.wait_for_timeout(1500); ok('single lyrics search ends cleanly',pg.locator('.nolyr').count()==1)
+  # genres alone
+  GEN[0]=1; ev('go("fix"),0'); pg.click('[data-act=genre-go]'); pg.wait_for_function('FX.mode=="idle"',timeout=40000); r=ev('Object.fromEntries(SONGS.map(s=>[s.key,s.genres.join()]))'); ok('genres looked up by themselves',r['rip2.mp3']=='Pop' and next(v for k,v in r.items() if 'Cr8K' in k)=='Hip-Hop/Rap' and r['mystery voice memo.mp3']=='',r); pg.wait_for_timeout(500)
+  ok('genres are saved to share',any('Hip-Hop/Rap' in p.read_text('utf-8') for p in (M/'Crate').glob('**/*.json')))
   # every album at once
   ev('go("fix"),0'); shot('27-start'); cov=ev('[...ALBUMS.values()].map(a=>a.cover)'); pg.click('[data-act=alt-go]'); pg.wait_for_function('FX.mode=="albums"',timeout=60000); shot('28-found'); N=ev('Object.values(DB.albums["data|dir:Tainy/DATA"]?.names||{})')
   ok('finds single covers across the library',{'COLMILLO','SCI-FI','LO SIENTO BB:/'}<=set(N) and 'Colmillo cover band' not in N,(N,ev('Object.keys(DB.albums)'))); ok('covers in use are left alone',ev('[...ALBUMS.values()].map(a=>a.cover)')==cov)
@@ -96,9 +99,9 @@ with sync_playwright() as pw:
   down[0]=True; ok('photos offline',ev('askPhotos("Tainy")') is None); ev('findInfo(SONGS)'); pg.wait_for_function('FX.mode=="review"',timeout=60000); shot('24-offline'); ok('offline is explained',ev('FX.error')=='offline' and 'internet' in pg.locator('.fix').inner_text()); print('errors',errs); b.close()
 app.terminate(); print(open(T/'log').read()[-500:])
 # updating replaces a running older version
-import shutil; O=T/'old'; shutil.copytree(PK,O); s=(O/'runout.py').read_text(); (O/'runout.py').write_text(s.replace('VERSION = "2.7"','VERSION = "1.1"').replace('/api/quit','/api/nope'))
+import shutil; O=T/'old'; shutil.copytree(PK,O); s=(O/'runout.py').read_text(); (O/'runout.py').write_text(s.replace('VERSION = "2.8"','VERSION = "1.1"').replace('/api/quit','/api/nope'))
 old=subprocess.Popen([PY,str(O/'runout.py'),'serve'],env=env,stderr=lg); time.sleep(1.5); (T/'bin').mkdir(); (T/'bin/google-chrome').write_text('#!/bin/sh\n'); (T/'bin/google-chrome').chmod(0o755)
 if not shutil.which('lsof'): (T/'bin/lsof').write_text('#!/bin/sh\necho %d\n'%old.pid); (T/'bin/lsof').chmod(0o755)
-threading.Thread(target=old.wait,daemon=True).start(); r=subprocess.run([PY,str(PK/'runout.py'),'open'],env=dict(env,PATH=str(T/'bin')+':'+env['PATH']),capture_output=True,text=True); v=json.loads(urlopen(U+'api/hello').read())['crate']; ok('update replaces the running version',v=='2.7',(v,r.stderr))
+threading.Thread(target=old.wait,daemon=True).start(); r=subprocess.run([PY,str(PK/'runout.py'),'open'],env=dict(env,PATH=str(T/'bin')+':'+env['PATH']),capture_output=True,text=True); v=json.loads(urlopen(U+'api/hello').read())['crate']; ok('update replaces the running version',v=='2.8',(v,r.stderr))
 from urllib.request import Request; urlopen(Request(U+'api/quit',data=b'',headers={'X-Crate':'1'}))
 print('FAILED' if fails else 'ALL PASSED')

@@ -18,7 +18,7 @@ import mutagen  # noqa: E402
 import lookup  # noqa: E402
 import instrumental  # noqa: E402
 
-VERSION = "2.7"
+VERSION = "2.8"
 MAC = sys.platform == "darwin"
 WIN = sys.platform == "win32"
 HOME = Path.home()
@@ -104,7 +104,7 @@ class Config:
 
 # ---------- reading tags
 
-RAW = {"title": ("TIT2",), "artist": ("TPE1",), "album": ("TALB",), "albumartist": ("TPE2",), "date": ("TDRC", "TYER"), "tracknumber": ("TRCK",), "discnumber": ("TPOS",)}
+RAW = {"title": ("TIT2",), "artist": ("TPE1",), "album": ("TALB",), "albumartist": ("TPE2",), "date": ("TDRC", "TYER"), "tracknumber": ("TRCK",), "discnumber": ("TPOS",), "genre": ("TCON",)}
 
 
 def number(s):
@@ -156,7 +156,7 @@ def read_song(path, root):
     convert = path.suffix.lower() in (".aiff", ".aif") or str(getattr(f.info, "codec", "")).lower().startswith("alac")
     return {"tagged": [bool(get("title")), bool(get("artist")), bool(get("album"))],
             "row": [song_id(rel), rel, get("title") or nfc(path.stem), get("artist"), get("album") or nfc(parent), get("albumartist"),
-                    disc * 1000 + track, int(f.info.length * 1000), int(year.group()) if year else 0, int(added), int(st.st_mtime), round(st.st_size * 8 / f.info.length / 1000), advisory(tags)],
+                    disc * 1000 + track, int(f.info.length * 1000), int(year.group()) if year else 0, int(added), int(st.st_mtime), round(st.st_size * 8 / f.info.length / 1000), advisory(tags), get("genre")],
             "convert": convert}
 
 
@@ -211,7 +211,7 @@ class Library:
                 return
             if not self.seen:
                 saved = load(DATA / "index.json", {})
-                if saved.get("folder") == str(self.cfg.folder) and saved.get("v") == 4:
+                if saved.get("folder") == str(self.cfg.folder) and saved.get("v") == 5:
                     with self.lock:
                         for p, (m, s, song) in saved["files"].items():
                             if files.get(p) == (m, s):
@@ -245,7 +245,7 @@ class Library:
                     told = time.time()
                     self.changed()
             self.notes = notes
-            put(DATA / "index.json", json.dumps({"v": 4, "folder": str(root), "files": {p: [s[0], s[1], self.songs.get(p)] for p, s in self.seen.items()}}))
+            put(DATA / "index.json", json.dumps({"v": 5, "folder": str(root), "files": {p: [s[0], s[1], self.songs.get(p)] for p, s in self.seen.items()}}))
         self.changed()
 
     def json(self):
@@ -738,7 +738,7 @@ class Handler(BaseHTTPRequestHandler):
             d = json.loads(body)
             if a.job:
                 a.job.stop = True
-            a.job = lookup.CoverHunt(a, d["albums"]) if d.get("albums") else lookup.Lookup(a, d["songs"], bool(d.get("lyricsOnly")), bool(d.get("labelsOnly"))) if d.get("songs") else None
+            a.job = lookup.CoverHunt(a, d["albums"]) if d.get("albums") else lookup.Lookup(a, d["songs"], bool(d.get("lyricsOnly")), bool(d.get("labelsOnly")), bool(d.get("genresOnly"))) if d.get("songs") else None
             return self.reply("true")
         if p == "/api/lookup/stop":
             if a.job:

@@ -11,6 +11,7 @@
       ok('songs found', await until(() => SONGS.length === 4), typeof SONGS === 'undefined' ? 'no page' : SONGS.map(s => s.key)); await shot('home');
       const by = t => SONGS.find(s => s.title === t), a = by('First light'), b = by('Second wind'), c = by('Third rail');
       for (const [n, s, i] of [['MP3', a, 1], ['M4A', b, 2], ['FLAC', c, 3]]) ok(n + ' tags', s && s.artist === 'The Lamplighters' && s.album === 'Test Pressing' && s.track === i && s.year === 2021 && Math.abs(s.dur - 14000) < 200, s && [s.artist, s.album, s.track, s.year, s.dur]);
+      ok('genres', a?.genres.join() === 'Dream Pop' && b?.genres.join() === 'Trap Latino' && c?.genres.join() === 'Jazz,Fusion', RAW.map(r => r[13]));
       ok('explicit and clean labels', a?.ex === 'E' && b?.ex === 'E' && c?.ex === 'C', [a?.ex, b?.ex, c?.ex]);
       ok('untagged file', !!SONGS.find(s => s.key === 'Lone.wav'), SONGS.map(s => s.key)); ok('one album', ALBUMS.size === 1, [...ALBUMS.keys()]);
       for (const s of [a, b, c]) { const r = await fetch('/art/' + s.file), n = (await r.arrayBuffer()).byteLength; ok('cover in ' + s.key, r.ok && n > 2000, [r.status, n]); }
@@ -32,7 +33,7 @@
       setSound({ mode: 'fade', fade: 3000, seam: false }); let n0 = await count(); send('jump', 1); await wait(400); send('seek', 9000); ok('crossfade starts early', await until(async () => (await log(n0)).some(e => e[0] === 'blend'), 15000), await log(n0)); L = await log(n0); say('     ' + JSON.stringify(L)); ok('and carries on', await until(async () => { const q = await real(); return q.i === 2 && q.playing && q.pos > 3200; }), await real());
       setSound({ mode: 'auto' }); await wait(300); n0 = await count(); send('jump', 1); await wait(300); send('mix', JSON.stringify([{ i: b.id, m: { n: c.id, at: 5000, len: 3000, from: 800, rate: 1.04, beat: 1 } }]));
       ok('Automix goes by the plan', await until(async () => (await log(n0)).some(e => e[0] === 'blend' && e[1] === 2 && e[3] >= 780 && e[3] < 1100), 20000), await log(n0)); await wait(800); const x1 = await real(); await wait(1200); const x2 = await real(); ok('and changes the tempo', x2.i === 2 && (x2.pos - x1.pos) / (x2.now - x1.now) > 1.015, [x1.pos, x2.pos, x2.now - x1.now]); say('     ' + JSON.stringify(await log(n0)));
-      setSound({ mode: 'off' }); send('jump', 0); await wait(500); send('toggle', ''); await wait(300); await shot('player');
+      setSound({ mode: 'off' }); send('jump', 0); await wait(500); send('toggle', ''); await wait(300); await shot('player'); setLook({ now: 'cassette' }); ok('cassette', !!$('#now .tape .hb')); await shot('tape'); setLook({ now: 'covers' });
       // the parts that differ between browsers
       ACT.lyrics({}); ok('lyrics from the .lrc', await until(() => LY.lines?.length === 3), LY); await shot('lyrics');
       const name = await Native.addCover(jpeg(Object.assign(document.createElement('canvas'), { width: 60, height: 60 }))); ok('saves a picture', /^c[0-9a-f]{16}$/.test(name) && (await fetch('/art/' + name)).ok, name);

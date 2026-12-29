@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 DEEZER = os.environ.get("CRATE_DEEZER", "https://api.deezer.com")
 LRCLIB = os.environ.get("CRATE_LRCLIB", "https://lrclib.net")
-AGENT = "Runout/2.7 (music player for local files)"
+AGENT = "Runout/2.8 (music player for local files)"
 
 NOISE = re.compile(r"\b(official|video|audio|lyrics?|letra|visuali[sz]er|hd|hq|4k|explicit|mv|m/v|prod\.?|colou?r coded|full song|free download|con letra|video ?clip|music video)\b", re.I)
 VERSIONS = {"live": r"\b(live|en vivo|ao vivo|unplugged)\b", "remix": r"\b(remix|rmx|mashup|bootleg)\b", "acoustic": r"\b(acoustic|ac[uú]stic[oa])\b", "instrumental": r"\b(instrumental|karaoke|backing track)\b",
@@ -53,6 +53,11 @@ def label(h):
     """E or C from a Deezer entry; nothing when they don't know."""
     n = h.get("explicit_content_lyrics")
     return "E" if h.get("explicit_lyrics") or n in (1, 4) else "C" if n in (0, 3) else ""
+
+
+def genres(al):
+    """What Deezer files an album under, the first two."""
+    return "; ".join([g["name"].replace(";", ",") for g in ((al or {}).get("genres") or {}).get("data", []) if g.get("name")][:2])
 
 
 def versions(s):
@@ -151,10 +156,11 @@ class Net:
 class Lookup:
     """One batch of songs, looked up in the background."""
 
-    def __init__(self, app, items, lyrics_only=False, labels_only=False):
+    def __init__(self, app, items, lyrics_only=False, labels_only=False, genres_only=False):
         self.app, self.items, self.lyrics_only = app, items, lyrics_only
         self.labels_only = labels_only
-        self.kind = "labels" if labels_only else self.kind
+        self.genres_only = genres_only
+        self.kind = "labels" if labels_only else "genres" if genres_only else self.kind
         self.net, self.done, self.running, self.stop, self.error = Net(), 0, True, False, ""
         self.results, self.bad, self.albums, self.covers = [None] * len(items), 0, {}, {}
         threading.Thread(target=self.run, daemon=True).start()
@@ -192,15 +198,19 @@ class Lookup:
         path, entry = self.app.lib.by_key(song["key"])
         if not path:
             return None
-        out = {"key": song["key"], "set": {}, "sure": False, "found": False, "lyrics": "", "ex": ""}
+        out = {"key": song["key"], "set": {}, "sure": False, "found": False, "lyrics": "", "ex": "", "genre": ""}
         hit, read, score, off = (None, None, 0, 0) if self.lyrics_only else self.match(song)
         if hit and score >= .62:
             out["found"] = True
             out["sure"] = bool(score >= .86 and off <= 6 and read[0])
-            if not self.labels_only:
+            if not self.labels_only and not self.genres_only:
                 out["set"] = self.suggest(song, path, entry, hit, read)
             if out["sure"]:
                 out["ex"] = label(hit)
+                if song.get("genre") or self.genres_only:
+                    out["genre"] = genres(self.album(hit["album"]["id"]))
+        if self.genres_only:
+            return out
         artist, title = (hit["artist"]["name"], hit["title"]) if out["sure"] else guesses(song)[0][:2]
         if not self.labels_only:
             out["lyrics"] = self.lyrics(song, path, artist, title)

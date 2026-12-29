@@ -62,7 +62,7 @@ const INST = (() => {
     if (!(end && told && L[0]?.key === told)) end = null; told = ''; songs = L; if (!L.length && !end) return; shown = ''; draw(true);
   }
   const send = async () => {
-    end = null; mark = null; const list = songs.map(s => ({ key: s.key, title: s.title, artist: s.artist, album: s.album, aa: s.aa || (s.al?.artist === 'Various artists' ? '' : s.al?.artist) || '', track: s.track, disc: s.disc, year: s.year, cover: coverOf(s) }));
+    end = null; mark = null; const list = songs.map(s => ({ key: s.key, title: s.title, artist: s.artist, album: s.album, aa: s.aa || (s.al?.artist === 'Various artists' ? '' : s.al?.artist) || '', track: s.track, disc: s.disc, year: s.year, genre: s.genres.join('; '), cover: coverOf(s) }));
     if (!await ask('/api/instrumental', { model: way, songs: list }).catch(() => false)) toast('Couldn’t start. Try again in a moment.'); shown = ''; await poll();
   };
   Object.assign(ACT, {

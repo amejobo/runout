@@ -86,6 +86,7 @@ with sync_playwright() as pw:
   c=ev('ask("/api/coversearch",{artist:"Daft Punk",album:"Random Access Memories",titles:[]})'); ok('finds covers on the real Deezer',bool(c),c)
   ev('document.fonts.ready.then(()=>true)'); ok('its own typefaces',ev('[...document.fonts].some(f=>f.status=="loaded")')); ev('settings()'); shot('4-settings'); ev('closeSheet()')
   ev(f'playSongs([{by("Third")},{by("First")}],0,null,false)'); pg.wait_for_function('P.playing&&nowPos()>300'); ok('3D sound turns on',ev('Native.space("wide")')); ev('SND.space="wide"'); pg.wait_for_timeout(5500); ok('and is really heard',ev('SND.space')=='wide' and ev('P.playing')); ev('Native.space("off")'); ev('SND.space="off"')
+  ev('ask("/api/lookup",{genresOnly:true,songs:[{key:"F/1 First.mp3",title:"Blinding Lights",artist:"The Weeknd",album:"After Hours",dur:200000}]})'); until(lambda:not ev('ask("/api/lookup")')['running'],40); r=ev('ask("/api/lookup")'); ok('finds a genre on the real Deezer',bool(r['results'] and r['results'][0]['genre']),r); print('     ',r['results']); ev('ask("/api/lookup",{})')
   # an instrumental, with the real download
   ev('INST.open([BYKEY.get("F/1 First.mp3")])'); pg.wait_for_selector('.ins input'); shot('8-instrumental'); pg.click('[data-act=inst-go]')
   try: pg.wait_for_selector('[data-act=inst-again]',timeout=400000)

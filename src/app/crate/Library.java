@@ -4,13 +4,17 @@ import android.content.Context;
 import android.database.Cursor;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.json.JSONArray;
@@ -57,11 +61,13 @@ final class Library {
         String music = music();
         final File tags = new File(c.getFilesDir(), "advisory.txt");
         final List<String> all = new ArrayList<String>(), fresh = new ArrayList<String>();
-        String[] more = new String[BASE.length + 1];
-        System.arraycopy(BASE, 0, more, 0, BASE.length);
-        more[BASE.length] = "album_artist";
-        Cursor q;
-        try { q = ask(c, more); } catch (RuntimeException e) { q = ask(c, BASE); }
+        String[] more = Arrays.copyOf(BASE, BASE.length + 1), most = Arrays.copyOf(BASE, BASE.length + 2);
+        more[BASE.length] = most[BASE.length] = "album_artist";
+        most[BASE.length + 1] = "genre";
+        Cursor q = null;
+        if (Build.VERSION.SDK_INT >= 30) try { q = ask(c, most); } catch (RuntimeException e) { /* not on this phone */ }
+        Map<Long, String> genres = q == null ? genres(c) : null;
+        if (q == null) try { q = ask(c, more); } catch (RuntimeException e) { q = ask(c, BASE); }
         JSONArray out = new JSONArray();
         if (q != null) try {
             boolean aa = q.getColumnCount() > BASE.length;
@@ -74,7 +80,8 @@ final class Library {
                 JSONArray r = new JSONArray();
                 r.put(q.getLong(0)).put(key(path, music)).put(str(q, 1)).put(str(q, 2)).put(str(q, 3))
                  .put(aa ? str(q, BASE.length) : "").put(q.getInt(4)).put(q.getLong(5)).put(q.getInt(6)).put(q.getLong(8)).put(q.getLong(9))
-                 .put(Math.round(q.getLong(10) * 8.0 / q.getLong(5))).put(Math.max(flag, 0));
+                 .put(Math.round(q.getLong(10) * 8.0 / q.getLong(5))).put(Math.max(flag, 0))
+                 .put(genres == null ? str(q, BASE.length + 1) : genres.containsKey(q.getLong(0)) ? genres.get(q.getLong(0)) : "");
                 out.put(r);
             }
         } finally { q.close(); }
@@ -89,6 +96,25 @@ final class Library {
             }
         }
         return new JSONObject().put("only", only).put("songs", out).toString();
+    }
+
+    /** Before Android 11, genres are in tables of their own: which songs belong to each. */
+    private static Map<Long, String> genres(Context c) {
+        Map<Long, String> out = new HashMap<Long, String>();
+        try {
+            Cursor g = c.getContentResolver().query(MediaStore.Audio.Genres.EXTERNAL_CONTENT_URI, new String[]{ "_id", "name" }, null, null, null);
+            if (g == null) return out;
+            try {
+                while (g.moveToNext()) {
+                    String name = str(g, 1);
+                    if (name.isEmpty()) continue;
+                    Cursor m = c.getContentResolver().query(MediaStore.Audio.Genres.Members.getContentUri("external", g.getLong(0)), new String[]{ "audio_id" }, null, null, null);
+                    if (m == null) continue;
+                    try { while (m.moveToNext()) { String had = out.get(m.getLong(0)); out.put(m.getLong(0), had == null ? name : had + ";" + name); } } finally { m.close(); }
+                }
+            } finally { g.close(); }
+        } catch (RuntimeException e) { /* the songs matter more than their genres */ }
+        return out;
     }
 
     private static Cursor ask(Context c, String[] cols) {

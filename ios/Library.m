@@ -2,14 +2,14 @@
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>
 
-// One song: {id, size, mod, added, row: [title, artist, album, albumArtist, disc*1000+track, ms, year, kbps, 1 explicit or 2 clean]}, by its path inside the music folder.
+// One song: {id, size, mod, added, row: [title, artist, album, albumArtist, disc*1000+track, ms, year, kbps, 1 explicit or 2 clean, genre]}, by its path inside the music folder.
 static NSMutableDictionary<NSString *, Dict *> *songs;
 static NSMutableDictionary<NSNumber *, NSString *> *byId;
 static NSString *indexed; // the music folder that "songs" describes
 static long long nextId = 1;
 static dispatch_queue_t line;
 static const int SIZE = 800;
-static const int FORMAT = 1; // raise when tags are read differently, so that files are read again
+static const int FORMAT = 2; // raise when tags are read differently, so that files are read again
 
 @implementation Library
 
@@ -51,7 +51,7 @@ static const int FORMAT = 1; // raise when tags are read differently, so that fi
         for (NSString *k in songs) {
             Dict *s = songs[k]; NSArray *r = s[@"row"];
             if ([r[5] longLongValue] <= 0) continue; // not something this phone can play
-            [out addObject:@[s[@"id"], k, r[0], r[1], r[2], r[3], r[4], r[5], r[6], s[@"added"], s[@"mod"], r[7], r.count > 8 ? r[8] : @0]];
+            [out addObject:@[s[@"id"], k, r[0], r[1], r[2], r[3], r[4], r[5], r[6], s[@"added"], s[@"mod"], r[7], r.count > 8 ? r[8] : @0, r.count > 9 ? r[9] : @""]];
         }
         return [Store json:@{ @"only": @YES, @"songs": out }];
     }
@@ -91,7 +91,7 @@ static const int FORMAT = 1; // raise when tags are read differently, so that fi
             [gone removeObject:k];
             NSNumber *size = v[NSURLFileSizeKey] ?: @0, *mod = @((long long)[v[NSURLContentModificationDateKey] timeIntervalSince1970]);
             Dict *old; @synchronized (self) { old = songs[k]; }
-            if (old && [old[@"size"] isEqual:size] && [old[@"mod"] isEqual:mod] && [old[@"row"] count] > 8) continue;
+            if (old && [old[@"size"] isEqual:size] && [old[@"mod"] isEqual:mod] && [old[@"row"] count] > 9) continue;
             NSArray *row;
             @autoreleasepool { row = [self read:u size:size.longLongValue]; }
             NSDate *born = v[NSURLCreationDateKey];
@@ -132,6 +132,16 @@ static int ratingIn(AVMetadataItem *m) {
     return d.length ? ((const unsigned char *)d.bytes)[d.length - 1] : 0;
 }
 
+/** Older MP4 files give the genre as a number, one more than ID3's. */
+static int numberIn2(AVMetadataItem *m) {
+    if ([m.value isKindOfClass:[NSNumber class]]) return m.numberValue.intValue;
+    NSData *d = m.dataValue; const unsigned char *b = d.bytes;
+    return d.length >= 2 ? b[d.length - 2] << 8 | b[d.length - 1] : 0;
+}
+
+/** Several genres in one tag come with empty characters between them. */
+static NSString *genreIn(AVMetadataItem *m) { return text([text(m.stringValue) stringByReplacingOccurrencesOfString:@"\0" withString:@";"]); }
+
 + (NSArray *)read:(NSURL *)u size:(long long)size {
     NSMutableDictionary *t = [NSMutableDictionary dictionary];
     long long ms = 0;
@@ -153,6 +163,8 @@ static int ratingIn(AVMetadataItem *m) {
             else if ([k isEqualToString:@"id3/TRCK"] || [k isEqualToString:@"itsk/trkn"]) t[@"track"] = @(numberIn(m));
             else if ([k isEqualToString:@"id3/TPOS"] || [k isEqualToString:@"itsk/disk"]) t[@"disc"] = @(numberIn(m));
             else if ([k isEqualToString:@"id3/TDRC"] || [k isEqualToString:@"id3/TYER"] || [k isEqualToString:@"itsk/%A9day"]) t[@"date"] = text(m.stringValue);
+            else if ([k isEqualToString:@"id3/TCON"] || [k isEqualToString:@"itsk/%A9gen"]) t[@"genre"] = genreIn(m);
+            else if ([k isEqualToString:@"itsk/gnre"] && ![t[@"genre"] length]) t[@"genre"] = numberIn2(m) > 0 ? [NSString stringWithFormat:@"(%d)", numberIn2(m) - 1] : @"";
             else if ([k isEqualToString:@"itsk/rtng"]) t[@"itunesadvisory"] = [NSString stringWithFormat:@"%d", ratingIn(m)];
             else if ([k isEqualToString:@"id3/TXXX"] && [[m.extraAttributes[AVMetadataExtraAttributeInfoKey] description].uppercaseString isEqualToString:@"ITUNESADVISORY"]) t[@"itunesadvisory"] = text(m.stringValue);
         }
@@ -164,7 +176,7 @@ static int ratingIn(AVMetadataItem *m) {
     NSString *name = u.lastPathComponent.stringByDeletingPathExtension;
     int track = [t[@"track"] intValue], disc = [t[@"disc"] intValue], rated = [t[@"itunesadvisory"] intValue];
     return @[[t[@"title"] length] ? t[@"title"] : name, t[@"artist"] ?: @"", t[@"album"] ?: @"", t[@"albumartist"] ?: @"", @(disc * 1000 + track % 1000), @(ms),
-        @([t[@"date"] intValue]), @(ms > 0 ? (long long)llround(size * 8.0 / ms) : 0), @(rated == 1 || rated == 4 ? 1 : rated == 2 ? 2 : 0)];
+        @([t[@"date"] intValue]), @(ms > 0 ? (long long)llround(size * 8.0 / ms) : 0), @(rated == 1 || rated == 4 ? 1 : rated == 2 ? 2 : 0), t[@"genre"] ?: @""];
 }
 
 static uint32_t big(const unsigned char *b, int n) { uint32_t v = 0; while (n--) v = v << 8 | *b++; return v; }
@@ -205,7 +217,7 @@ static uint32_t little(const unsigned char *b) { return b[0] | b[1] << 8 | b[2] 
                 if (!s || eq == NSNotFound) continue;
                 NSString *k = [s substringToIndex:eq].lowercaseString, *v = text([s substringFromIndex:eq + 1]);
                 if ([k isEqualToString:@"tracknumber"]) k = @"track"; else if ([k isEqualToString:@"discnumber"]) k = @"disc"; else if ([k isEqualToString:@"album artist"]) k = @"albumartist";
-                if (v.length && !t[k]) t[k] = v;
+                if (v.length && !t[k]) t[k] = v; else if (v.length && [k isEqualToString:@"genre"]) t[k] = [NSString stringWithFormat:@"%@;%@", t[k], v];
             }
         } else if (kind == 6 && n >= 32 && !*art) {
             uint32_t p = 4, len = big(b + p, 4); if (len > n - 12) continue; p += 4 + len;       // type of picture

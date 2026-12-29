@@ -221,7 +221,7 @@ const jpeg = c => c.toDataURL('image/jpeg', .9).split(',')[1];
 async function saveDesign() {
   const { id, d, al } = VD; paintVinyl($('#vdc'), d, VD.pic); const img = await Native.addCover(jpeg($('#vdc'))); if (VD.newPic) { d.pic = await Native.addCover(jpeg(VD.newPic)); VD.newPic = null; }
   if (!img) return toast('Couldn’t save the design'); bad.delete(img); DB.designs[id] = { ...d, name: d.name.trim() || 'Design', img, u: Date.now() };
-  VD = null; back(); if (al) wear(al.k, id); else { save(); render(); } if (!round(LOOK.now) || LOOK.now === 'cd') { toast('Saved. Set the player to Vinyl to see it.'); } else toast('Design saved');
+  VD = null; back(); if (al) wear(al.k, id); else { save(); render(); } if (LOOK.now !== 'vinyl') { toast('Saved. Set the player to Vinyl to see it.'); } else toast('Design saved');
 }
 document.addEventListener('input', e => { const t = e.target; if (!VD) return; if (t.dataset.vdr) { const k = t.dataset.vdr, v = +t.value; if (k === 'w') VD.pen.w = v; else { VD.d[k] = v; drawDesign(); } t.style.setProperty('--v', (v - t.min) / (t.max - t.min) * 100 + '%'); } if (t.id === 'vdname') VD.d.name = t.value; if (t.dataset.vdc) { t.dataset.vdc === 'pen' ? VD.pen.c = t.value : VD.d[t.dataset.vdc] = t.value; drawDesign(); } });
 document.addEventListener('change', async e => { if (!VD) return; if (e.target.dataset.vdc) render(); if (e.target.id === 'vdfile' && e.target.files[0]) { const c = await loadPicture(e.target.files[0]); if (c && VD) { VD.pic = VD.newPic = c; if (VD.fresh && VD.d.art === 'both') VD.d.art = 'none'; render(); } } });

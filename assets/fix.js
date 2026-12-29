@@ -5,7 +5,7 @@ const looked = new Set(local.get('looked', []));
 const lookedAl = new Set(local.get('lookedAl', []));
 async function findInfo(songs) {
   FX = { mode: 'run', done: 0, total: songs.length }; route().go === 'fix' ? render() : go('fix');
-  await ask('/api/lookup', { songs: songs.map(s => { const e = DB.edits[s.key] || {}; return { key: s.key, title: s.title, artist: s.artist, album: s.album, dur: s.dur, locked: !!(e.title || e.artist || e.album || e.ord), hasCover: !!e.cover }; }) });
+  await ask('/api/lookup', { songs: songs.map(s => { const e = DB.edits[s.key] || {}; return { key: s.key, title: s.title, artist: s.artist, album: s.album, dur: s.dur, genre: !s.genres.length, locked: !!(e.title || e.artist || e.album || e.ord), hasCover: !!e.cover }; }) });
   pollFix();
 }
 async function findLabels(songs) {
@@ -17,6 +17,19 @@ async function findLabels(songs) {
 function useLabels(rs) {
   const n = { E: 0, C: 0 }; for (const r of rs) { const s = BYKEY.get(r.key); if (!r.ex || !s || s.ex || DB.edits[r.key]?.ex) continue; DB.edits[r.key] = { ...DB.edits[r.key], ex: r.ex, u: Date.now() }; n[r.ex]++; }
   if (n.E + n.C) { save(true); build(); relink(); } return n;
+}
+async function findGenres(songs) {
+  FX = { mode: 'run', kind: 'genres', done: 0, total: songs.length }; route().go === 'fix' ? render() : go('fix');
+  await ask('/api/lookup', { genresOnly: true, songs: songs.map(s => ({ key: s.key, title: s.title, artist: s.artist, album: s.album, dur: s.dur })) });
+  pollFix();
+}
+/** Only for songs with no genre. When a song can't be found, its artist's usual genre is used, if there is a clear one. */
+function useGenres(rs) {
+  let n = 0; const set = (s, g) => { DB.edits[s.key] = { ...DB.edits[s.key], genre: g, u: Date.now() }; s.genres = genresOf(g, true); n++; }, open = s => s && !s.genres.length && DB.edits[s.key]?.genre == null;
+  for (const r of rs) { const s = BYKEY.get(r.key), g = genresOf(r.genre).join('; '); if (g && open(s)) set(s, g); }
+  const by = {}; for (const s of SONGS) if (s.genres.length && s.artist !== 'Unknown artist') { const m = by[lead(s)] ||= { n: 0 }; m.n++; m[' ' + s.genres[0]] = (m[' ' + s.genres[0]] || 0) + 1; }
+  for (const r of rs) { const s = BYKEY.get(r.key), m = open(s) && s.artist !== 'Unknown artist' && by[lead(s)]; if (!m) continue; const [g, c] = Object.entries(m).filter(([k]) => k !== 'n').sort((a, b) => b[1] - a[1])[0]; if (c / m.n >= .6) set(s, g.slice(1)); }
+  if (n) { save(true); build(); relink(); } return n;
 }
 async function findAlternates(als) {
   FX = { mode: 'run', kind: 'covers', done: 0, total: als.length }; route().go === 'fix' ? render() : go('fix');
@@ -63,7 +76,11 @@ async function pollFix() {
     const n = useLabels(s.results || []); ask('/api/lookup', {}); FX = { mode: 'idle' }; render(); playerChanged(true);
     toast((s.error ? 'Couldn’t reach Deezer. ' : '') + (n.E + n.C ? `Labeled ${n.E} explicit and ${n.C} clean` : s.error ? 'Check your internet and try again' : 'No new labels found')); return;
   }
-  const rs = (s.results || []).filter(r => BYKEY.has(r.key)); useLabels(rs);
+  if (s.kind === 'genres') {
+    const n = useGenres(s.results || []); ask('/api/lookup', {}); FX = { mode: 'idle' }; render();
+    toast((s.error ? 'Couldn’t reach Deezer. ' : '') + (n ? `Found genres for ${plural(n, 'song')}` : s.error ? 'Check your internet and try again' : 'No new genres found')); return;
+  }
+  const rs = (s.results || []).filter(r => BYKEY.has(r.key)); useLabels(rs); useGenres(rs);
   rs.forEach(r => { looked.add(r.key); r.on = r.sure; r.changes = Object.keys(r.set).length > 0; });
   local.set('looked', [...looked]);
   LY = {};
@@ -78,9 +95,13 @@ PAGES.fix = () => {
   if (FX.mode === 'albums') return head + alternates() + '</div>';
   if (FX.mode === 'review') return head + review() + '</div>';
   const fresh = SONGS.filter(s => !looked.has(s.key));
-  return head + `<p style="margin-top:12px">Runout looks up each song’s title, artist and length in Deezer’s catalog, and its lyrics on LRCLIB. You’ll see every suggested title and cover before it’s used. Lyrics, and explicit or clean labels, are added right away.</p><p class="mute">Your audio files aren’t changed. Everything found syncs to your other devices with your music.</p>
-<div class="bts">${fresh.length ? `<button class="btn main" data-act="fix-go" data-new="1">${ico('wand')}Look up ${plural(fresh.length, fresh.length === SONGS.length ? 'song' : 'new song')}</button>` : ''}${fresh.length !== SONGS.length ? `<button class="btn" data-act="fix-go">Look up all ${plural(SONGS.length, 'song')} again</button>` : ''}</div>${labels()}${others()}</div>`;
+  return head + `<p style="margin-top:12px">Runout looks up each song’s title, artist and length in Deezer’s catalog, and its lyrics on LRCLIB. You’ll see every suggested title and cover before it’s used. Lyrics, genres, and explicit or clean labels are added right away.</p><p class="mute">Your audio files aren’t changed. Everything found syncs to your other devices with your music.</p>
+<div class="bts">${fresh.length ? `<button class="btn main" data-act="fix-go" data-new="1">${ico('wand')}Look up ${plural(fresh.length, fresh.length === SONGS.length ? 'song' : 'new song')}</button>` : ''}${fresh.length !== SONGS.length ? `<button class="btn" data-act="fix-go">Look up all ${plural(SONGS.length, 'song')} again</button>` : ''}</div>${genreBit()}${labels()}${others()}</div>`;
 };
+function genreBit() {
+  const L = SONGS.filter(s => !s.genres.length); if (!SONGS.length) return '';
+  return `<h2>Genres</h2><p style="margin-bottom:0;max-width:66ch">${L.length ? `${plural(SONGS.length - L.length, 'song')} with a genre, ${L.length} without. Runout reads genres from your files, and looks the rest up in Deezer’s catalog.` : 'Every song has a genre.'} Browse them in your library, under Genres.</p>${L.length ? `<div class="bts"><button class="btn main" data-act="genre-go">Find genres for ${plural(L.length, 'song')}</button></div>` : ''}`;
+}
 function labels() {
   const L = SONGS.filter(s => !s.ex && !DB.edits[s.key]?.ex), n = k => SONGS.filter(s => s.ex === k).length; if (!SONGS.length) return '';
   return `<h2>Explicit and clean labels</h2><p style="margin-bottom:0;max-width:66ch">${n('E')} explicit, ${n('C')} clean, ${L.length} with no label. Runout checks Deezer and the lyrics you have, and labels the songs it’s sure about. If a song could be either, it’s labeled explicit.</p>${L.length ? `<div class="bts"><button class="btn main" data-act="ex-go">Label ${plural(L.length, 'song')}</button></div>` : ''}`;
@@ -120,6 +141,7 @@ async function findCovers(q) {
 }
 Object.assign(ACT, {
   'fix-go': d => findInfo(d.new ? SONGS.filter(s => !looked.has(s.key)) : SONGS),
+  'genre-go': () => findGenres(SONGS.filter(s => !s.genres.length)),
   'ex-go': () => findLabels(SONGS.filter(s => !s.ex && !DB.edits[s.key]?.ex)),
   'alt-go': d => findAlternates(shownAlbums().filter(a => !d.new || !lookedAl.has(a.k))),
   alt: d => { CV = { al: ALBUMS.get(d.k), files: [], online: null }; setCover(d.v); },

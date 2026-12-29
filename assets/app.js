@@ -51,13 +51,24 @@ function takePlays() {
 }
 
 /* ---------- library ---------- */
-let RAW = [], SONGS = [], ALBUMS = new Map(), ARTISTS = new Map(), BYID = new Map(), BYKEY = new Map(), denied = false, ONLY = false, rawText = '';
+let RAW = [], SONGS = [], ALBUMS = new Map(), ARTISTS = new Map(), GENRES = new Map(), BYID = new Map(), BYKEY = new Map(), denied = false, ONLY = false, rawText = '';
 const people = s => s.split(/\s*;\s*|\s+[([]?(?:feat|ft|featuring)\.?\s+/i).map(x => x.replace(/[)\]]$/, m => x.includes(m === ')' ? '(' : '[') ? m : '').trim()).filter(Boolean);
+/* Genres. Files write the same one many ways, so they're matched by their letters alone and the common ones share a name. */
+const ID3 = "Blues|Classic Rock|Country|Dance|Disco|Funk|Grunge|Hip-Hop|Jazz|Metal|New Age|Oldies|Other|Pop|R&B|Rap|Reggae|Rock|Techno|Industrial|Alternative|Ska|Death Metal|Pranks|Soundtrack|Euro-Techno|Ambient|Trip-Hop|Vocal|Jazz+Funk|Fusion|Trance|Classical|Instrumental|Acid|House|Game|Sound Clip|Gospel|Noise|Alt. Rock|Bass|Soul|Punk|Space|Meditative|Instrumental Pop|Instrumental Rock|Ethnic|Gothic|Darkwave|Techno-Industrial|Electronic|Pop-Folk|Eurodance|Dream|Southern Rock|Comedy|Cult|Gangsta Rap|Top 40|Christian Rap|Pop/Funk|Jungle|Native American|Cabaret|New Wave|Psychedelic|Rave|Showtunes|Trailer|Lo-Fi|Tribal|Acid Punk|Acid Jazz|Polka|Retro|Musical|Rock & Roll|Hard Rock|Folk|Folk-Rock|National Folk|Swing|Fast-Fusion|Bebop|Latin|Revival|Celtic|Bluegrass|Avantgarde|Gothic Rock|Progressive Rock|Psychedelic Rock|Symphonic Rock|Slow Rock|Big Band|Chorus|Easy Listening|Acoustic|Humour|Speech|Chanson|Opera|Chamber Music|Sonata|Symphony|Booty Bass|Primus|Porn Groove|Satire|Slow Jam|Club|Tango|Samba|Folklore|Ballad|Power Ballad|Rhythmic Soul|Freestyle|Duet|Punk Rock|Drum Solo|A Cappella|Euro-House|Dance Hall|Goa|Drum & Bass|Club-House|Hardcore|Terror|Indie|BritPop|Afro-Punk|Polsk Punk|Beat|Christian Gangsta Rap|Heavy Metal|Black Metal|Crossover|Contemporary Christian|Christian Rock|Merengue|Salsa|Thrash Metal|Anime|JPop|Synthpop|Abstract|Art Rock|Baroque|Bhangra|Big Beat|Breakbeat|Chillout|Downtempo|Dub|EBM|Eclectic|Electro|Electroclash|Emo|Experimental|Garage|Global|IDM|Illbient|Industro-Goth|Jam Band|Krautrock|Leftfield|Lounge|Math Rock|New Romantic|Nu-Breakz|Post-Punk|Post-Rock|Psytrance|Shoegaze|Space Rock|Trop Rock|World Music|Neoclassical|Audiobook|Audio Theatre|Neue Deutsche Welle|Podcast|Indie Rock|G-Funk|Dubstep|Garage Rock|Psybient".split('|'); // what the numbers in older files stand for
+const SAME = Object.fromEntries(Object.entries({ 'Hip-Hop/Rap': 'hiphop rap raphiphop hiphoprap hiphopandrap rapandhiphop urban', 'R&B': 'randb rnb rb rbsoul randbsoul rhythmandblues contemporaryrandb', Soundtrack: 'soundtracks ost filmsgames filmgames filmsandgames originalsoundtrack moviesoundtrack', Electronic: 'electronica electronicmusic', Latin: 'latinmusic musicalatina', Alternative: 'alternativemusic', 'Soul & Funk': 'soulfunk funksoul soulandfunk', 'Singer/Songwriter': 'singersongwriter', Reggaeton: 'reggaeton reggaetón', 'K-Pop': 'kpop', 'J-Pop': 'jpop', 'Lo-Fi': 'lofi', 'Drum & Bass': 'drumandbass dnb', Children: 'childrensmusic kids childrens' }).flatMap(([n, v]) => v.split(' ').map(k => [k, n])));
+const NOGENRE = new Set(['', 'other', 'unknown', 'unknowngenre', 'genre', 'none', 'misc', 'miscellaneous', 'undefined', 'music', 'entertainment', 'peopleandblogs', 'filmandanimation', 'education', 'gaming', 'various']); // blanks, and the categories video sites put on downloads
+const genreKey = n => norm(n).replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '');
+/** The genres in a tag, or in something typed (which is kept as it was typed). */
+function genresOf(t, typed) {
+  const out = new Map(), put = n => { n = n.trim(); let k = genreKey(n); if (!typed) { if (NOGENRE.has(k)) return; n = SAME[k] || (n === n.toLowerCase() ? n.replace(/(^|[\s/&-])\p{L}/gu, c => c.toUpperCase()) : n); k = genreKey(n); } if (k && !out.has(k)) out.set(k, n); };
+  for (let p of String(t || '').replace(/folk, world, & country/gi, 'Folk World & Country').split(/[;\0,]/)) { p = p.trim(); if (!typed) { const m = p.match(/^((?:\(\d+\))+)(.*)$/); if (m) { if (m[2].trim()) put(m[2]); else for (const [, i] of m[1].matchAll(/\((\d+)\)/g)) put(ID3[i] || ''); continue; } if (/^\d+$/.test(p)) p = ID3[p] || ''; } put(p); }
+  return [...out.values()];
+}
 const folderOf = k => { const p = k.split('/'); p.pop(); return p.join('/'); };
 function build() {
   const off = new Set(ONLY ? [] : local.get('foldersOff', []));
-  SONGS = []; ALBUMS = new Map(); ARTISTS = new Map(); BYID = new Map(); BYKEY = new Map();
-  for (const [id, key, t, a, l, aa, tr, dur, year, added, mod, kbps = 0, flag = 0] of RAW) {
+  SONGS = []; ALBUMS = new Map(); ARTISTS = new Map(); GENRES = new Map(); BYID = new Map(); BYKEY = new Map();
+  for (const [id, key, t, a, l, aa, tr, dur, year, added, mod, kbps = 0, flag = 0, gen = ''] of RAW) {
     if (off.has(topFolder(key))) continue;
     const parts = key.split('/'), file = parts.pop().replace(/\.[^.]+$/, '');
     let dir = parts.join('/'), title = t, artist = a, album = l;
@@ -70,7 +81,7 @@ function build() {
     const e = DB.edits[key] || {};
     const s = { id, key, title: e.title || title || file, artist: e.artist || artist || 'Unknown artist', album: e.album ?? album, aa: e.aa || aa, art: !!e.cover,
       disc: (e.disc ?? Math.floor(tr / 1000)) || 1, // most single-disc albums don't say
-       track: e.track ?? tr % 1000, dur, year: e.year || year, added, file: id + '-' + mod, cover: e.cover || id + '-' + mod, dir, kbps, hid: isHidden(key), ex: { E: 'E', C: 'C', N: '' }[e.ex] ?? (flag === 1 ? 'E' : flag === 2 ? 'C' : said(t) || said(file) || said(l)) };
+       track: e.track ?? tr % 1000, dur, year: e.year || year, added, file: id + '-' + mod, cover: e.cover || id + '-' + mod, dir, kbps, hid: isHidden(key), genres: e.genre == null ? genresOf(gen) : genresOf(e.genre, true), said: genresOf(gen).length > 0, ex: { E: 'E', C: 'C', N: '' }[e.ex] ?? (flag === 1 ? 'E' : flag === 2 ? 'C' : said(t) || said(file) || said(l)) };
     if (!s.hid) SONGS.push(s);
     BYID.set(id, s); BYKEY.set(key, s);
     if (s.album) {
@@ -90,6 +101,7 @@ function build() {
   for (const s of BYID.values()) s.own = seen(DB.edits[s.key]?.own);
   const who = n => { const k = norm(n); let x = ARTISTS.get(k); if (!x) ARTISTS.set(k, x = { k, name: n, songs: [], albums: [] }); return x; };
   for (const s of SONGS) { s.find = norm(s.title + ' ' + s.artist + ' ' + s.album); for (const n of new Set(people(s.artist))) who(n).songs.push(s); }
+  for (const s of SONGS) for (const n of s.genres) { const k = genreKey(n); let g = GENRES.get(k); if (!g) GENRES.set(k, g = { k, name: n, songs: [] }); g.songs.push(s); }
   for (const al of ALBUMS.values()) if (al.shown && al.artist !== 'Various artists') who(people(al.artist)[0] || al.artist).albums.push(al);
   for (const x of ARTISTS.values()) { x.albums.sort((a, b) => b.year - a.year || coll.compare(a.name, b.name)); x.auto = (x.albums[0] || x.songs[0]).cover; x.cover = DB.artists[x.k]?.img || x.auto; }
 }
@@ -201,16 +213,21 @@ function dequeue(i) {
   sendQueue();
 }
 
-/* ---------- looks: covers, books, vinyl, CDs ---------- */
-const LOOKS = { covers: ['Covers', 'grid'], books: ['Books', 'spines'], vinyl: ['Vinyl', 'vinyl'], cd: ['CDs', 'cd'] };
+/* ---------- looks: covers, books, vinyl, CDs, cassettes ---------- */
+const LOOKS = { covers: ['Covers', 'grid'], books: ['Books', 'spines'], vinyl: ['Vinyl', 'vinyl'], cd: ['CDs', 'cd'], cassette: ['Cassettes', 'tape'] };
 const LOOK = { lib: local.get('spines', true) ? 'books' : 'covers', now: 'covers', spin: !matchMedia('(prefers-reduced-motion:reduce)').matches, ...local.get('look', {}) };
 const round = k => k === 'vinyl' || k === 'cd';
+const turns = k => round(k) || k === 'cassette';
 const SPIN = { ms: 0, at: 0, on: false }; // how long the disc has turned, so redrawing never makes it jump
 function spinClock() { const n = performance.now(); if (SPIN.on) SPIN.ms += n - SPIN.at; SPIN.at = n; SPIN.on = P.playing; return Math.round(SPIN.ms); }
 const disc = (c, nm, type, live, vin) => `<span class="dk ${type} ${type === 'vinyl' && vin ? 'dz' : ''} ${live && LOOK.spin ? 'spin' + (P.playing ? '' : ' still') : ''}" style="${live ? `--sd:-${spinClock()}ms;` : ''}${vin ? `--vin:url(/art/${vin})` : ''}"><span class="rot">${cover(c, nm, 'round')}</span><i class="sheen"></i></span>`;
+// The tape winds from the left reel to the right as the song goes. What's wound grows by area, so the reels' sizes go by square roots.
+const reels = p => [1 - p, p].map(x => Math.sqrt(64 + x * 512).toFixed(1)), tapeAt = () => { const d = P.dur || cur()?.dur; return d ? Math.min(1, Math.max(0, nowPos() / d)) : 0; };
+const tape = (c, nm, v) => { const [a, b] = reels(tapeAt()); return `<span class="tape ${LOOK.spin ? 'spin' + (P.playing ? '' : ' still') : ''}" style="${v};--sd:-${spinClock()}ms;--ra:${a};--rb:${b}"><span class="tb"><span class="tl"><span class="tn"><b>${esc(nm)}</b></span>${cover(c, nm)}</span><span class="tw"><i class="pk"></i><i class="pk"></i><i class="hb"></i><i class="hb"></i></span><i class="tf"></i></span></span>`; };
 function playingArt(s, small) {
   const c = coverOf(s), nm = s.al?.name || s.title, k = LOOK.now;
   if (round(k)) return disc(c, nm, k, true, vinylFor(s.al));
+  if (k === 'cassette') return tape(c, nm, s.al ? albumVars(s.al) : vars(c, nm));
   if (k === 'books' && !small) return `<span class="book" style="${s.al ? albumVars(s.al) : vars(c, nm)}"><span class="bk">${cover(c, nm)}<span class="bs"><b>${esc(nm)}</b></span></span></span>`;
   return cover(c, nm);
 }
@@ -461,6 +478,7 @@ function render() {
   ROWS = {};
   v.innerHTML = denied ? welcome() : PAGES[r.go](r.arg) ?? missing();
   v.scrollTop = y; v.onscroll = () => v.classList.toggle('stuck', v.scrollTop > 200); v.onscroll();
+  const on = v.querySelector('.pills .on'), row = on?.parentElement; if (row && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
   sideLists(); mark(); recolor();
 }
 function sideLists() {
@@ -480,11 +498,11 @@ function rows(id, songs, from, o = {}) {
 }
 const songRow = (s, i, id, o = {}) => `<div class="row ${s.hid ? 'hid' : ''}" data-id="${s.id}">${o.num ? `<span class="n">${o.sort && s.disc > 1 ? s.disc + '.' : ''}${s.track || i + 1}</span>` : cover(coverOf(s), s.al?.name || s.title)}<button class="tx" data-act="row" data-l="${id}" data-i="${i}"><span class="cut">${esc(s.title)}</span><small class="cut">${s.hid ? 'Hidden. ' : ''}${noted(s.key) ? `<svg class="h nn" aria-label="Has a note"><use href="#i-pen"/></svg>` : ''}${liked(s.key) ? `<svg class="h" aria-label="Liked"><use href="#i-heart"/></svg>` : ''}${exb(s)}${esc(o.sub ? o.sub(s) : s.artist)}</small></button>${DESK && id !== 'queue' && id !== 'cur' ? `${o.num ? '' : s.al ? `<button class="col cut" data-act="go" data-go="album" data-arg="${esc(s.al.k)}">${esc(s.album)}</button>` : '<span class="col"></span>'}<span class="len">${clock(s.dur)}</span>` : ''}<button class="ib" data-act="song" data-l="${id}" data-i="${i}" aria-label="More for ${esc(s.title)}">${ico('more')}</button>${o.sort ? `<span class="ib grip" data-grip>${ico('grip')}</span>` : ''}</div>`;
 const albumCard = (al, year) => `<button class="al" data-act="go" data-go="album" data-arg="${esc(al.k)}">${cover(al.cover, al.name)}<span class="nm cut">${esc(al.name)}</span><small class="cut">${esc(year ? al.year || al.artist : al.artist)}</small></button>`;
-// How a record stands on the shelf: books are as thick as the album is long, sleeves are slim and tall, CD cases all alike.
-const thick = (al, look) => look === 'vinyl' ? Math.round(Math.min(40, Math.max(28, 22 + al.dur / 60000 * .2))) : look === 'cd' ? (al.dur > 80 * 60000 ? 46 : 32) : Math.round(Math.min(58, Math.max(32, 20 + al.dur / 60000 * .42)));
-const tall = (al, look) => look === 'vinyl' ? 212 : look === 'cd' ? 164 : 180 + hash(al.k) % 4 * 6;
+// How a record stands on the shelf: books are as thick as the album is long, sleeves are slim and tall, CD and cassette cases all alike.
+const thick = (al, look) => look === 'vinyl' ? Math.round(Math.min(40, Math.max(28, 22 + al.dur / 60000 * .2))) : look === 'cd' ? (al.dur > 80 * 60000 ? 46 : 32) : look === 'cassette' ? 30 : Math.round(Math.min(58, Math.max(32, 20 + al.dur / 60000 * .42)));
+const tall = (al, look) => look === 'vinyl' ? 212 : look === 'cd' ? 164 : look === 'cassette' ? 146 : 180 + hash(al.k) % 4 * 6;
 const shelfLook = () => LOOK.lib === 'covers' ? 'books' : LOOK.lib;
-const spine = (al, look) => `<button class="spine sp-${look}" data-act="go" data-go="album" data-arg="${esc(al.k)}" ${al.color ? '' : `data-paint="${al.cover}" data-name="${esc(al.name)}"`} style="${albumVars(al)};--w:${thick(al, look)}px;--h:${tall(al, look)}px" aria-label="${esc(al.name)} by ${esc(al.artist)}"><span><b>${esc(al.name)}</b><small>${esc(al.artist)}</small></span></button>`;
+const spine = (al, look) => `<button class="spine sp-${look}" ${look === 'cassette' ? `data-len="${al.dur > 90 * 60000 ? 120 : al.dur > 60 * 60000 ? 90 : 60}"` : ''} data-act="go" data-go="album" data-arg="${esc(al.k)}" ${al.color ? '' : `data-paint="${al.cover}" data-name="${esc(al.name)}"`} style="${albumVars(al)};--w:${thick(al, look)}px;--h:${tall(al, look)}px" aria-label="${esc(al.name)} by ${esc(al.artist)}"><span><b>${esc(al.name)}</b><small>${esc(al.artist)}</small></span></button>`;
 function shelves(als, look) {
   const room = $('#view').clientWidth - (DESK ? 64 : 36); let out = '', line = [], w = 0;
   const flush = () => { out += `<div class="shelf">${line.map(a => spine(a, look)).join('')}</div>`; line = []; w = 0; };
@@ -501,17 +519,28 @@ const otherFolder = c => DESK.other ? `<button class="${c}" data-act="folder" da
 const appleFolder = () => `<button class="op" data-act="add-music">${ico('plus')}Add music</button><div class="disc">Music folder</div><p style="padding:0 var(--pad) 6px" class="mute">${APPLE.own ? `In the Files app: On My ${APPLE.ipad ? 'iPad' : 'iPhone'}, then Runout. Copy whole albums there.` : `${esc(APPLE.folder)}, from another app.`}</p><button class="op" data-act="apple-folder">${ico('folder')}Use a folder from another app</button>${APPLE.own ? '' : `<button class="op" data-act="apple-own">${ico('lib')}Use Runout’s own folder</button>`}`;
 const noMusic = () => APPLE ? `<div class="empty"><h2>No music yet</h2><p>Pick songs from the Files app. For whole albums, copy their folders in Files to On My ${APPLE.ipad ? 'iPad' : 'iPhone'}, then Runout. MP3, M4A, FLAC and WAV all work.</p><button class="btn main" data-act="add-music">${ico('plus')}Add music</button><button class="btn" data-act="rescan">Look again</button></div>` : DESK ? `<div class="empty"><h2>No music found yet</h2><p>Put albums in ${esc(DESK.folder)}, or let your phone sync them there. They show up here within a few seconds.</p><button class="btn main" data-act="show-folder">${ico('folder')}Open the folder</button>${otherFolder('btn')}<button class="btn" data-act="folder" data-how="choose">Choose another folder</button></div>` : `<div class="empty"><h2>No music found yet</h2><p>Copy albums into your phone’s ${ONLY ? MF() : 'Music'} folder, by USB cable or any file app. MP3, M4A, FLAC, OGG, Opus and WAV all work. Then look again.</p><button class="btn main" data-act="rescan">Look again</button></div>`;
 
+/** Songs you've played, but not for two weeks or more, then ones you never have. The pick changes once a day, and leans toward songs you like. */
+const WHILE = 14 * 864e5;
+function forgotten() {
+  const now = Date.now(), day = new Date().toDateString(), old = [], never = [];
+  const luck = (s, w) => Math.pow((hash(day + s.key) % 9973 + 1) / 9974, 1 / w);
+  for (const s of SONGS) { const t = lastPlay(s.key); if (!t) never.push([luck(s, liked(s.key) ? 3 : 1), s]); else if (now - t > WHILE) old.push([luck(s, 1 + Math.min(plays(s.key), 12) / 3 + (liked(s.key) ? 3 : 0)), s]); }
+  const pick = L => L.sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  return [...pick(old), ...pick(never)].slice(0, 8);
+}
+const agoText = s => { const t = lastPlay(s.key); if (!t) return 'not played yet'; const d = Math.floor((Date.now() - t) / 864e5); return 'last played ' + (d < 60 ? plural(Math.floor(d / 7), 'week') : d < 730 ? plural(Math.floor(d / 30.4), 'month') : plural(Math.floor(d / 365), 'year')) + ' ago'; };
 PAGES.home = () => {
   const head = `<div class="top"><h1>${DESK ? 'Home' : 'Runout'}</h1><button class="ib" data-act="settings" aria-label="Settings">${ico('gear')}</button></div>`;
   if (!SONGS.length) return head + noMusic();
   const rec = local.get('recent', []).map(r => { const x = target(r.go); return x && `<button class="tile" data-act="open" data-to="${esc(r.go)}">${x.cover}<span>${esc(x.name)}</span></button>`; }).filter(Boolean).slice(0, 6);
   const top = SONGS.map(s => [plays(s.key), s]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 8).map(x => x[1]);
-  const fresh = shownAlbums().sort((a, b) => b.added - a.added).slice(0, 24);
+  const fresh = shownAlbums().sort((a, b) => b.added - a.added).slice(0, 24), old = forgotten();
   warm(fresh);
   return head + offerCard()
     + (rec.length ? `<div class="tiles">${rec.join('')}</div>` : '')
     + `<div style="padding:${rec.length ? 16 : 0}px var(--pad) 0"><button class="btn main wide" data-act="shuffle-all">${ico('shuffle')}Shuffle all ${plural(SONGS.length, 'song')}</button>${DESK ? `<button class="btn" data-act="go" data-go="fix" style="margin-left:10px">${ico('wand')}Find titles, covers and lyrics</button>` : ''}</div>`
     + (fresh.length ? `<div class="sec"><h2>New on the shelf</h2><button class="btn" data-act="pull">Pull a record</button></div><div class="shelf scroll">${fresh.map(a => spine(a, shelfLook())).join('')}</div>` : '')
+    + (old.length ? `<div class="sec"><h2>Haven’t played in a while</h2></div>` + rows('while', old, { name: 'Haven’t played in a while' }, { sub: s => `${s.artist}, ${agoText(s)}` }) : '')
     + (top.length ? `<div class="sec"><h2>Most played</h2></div>` + rows('top', top, { name: 'Most played' }) : '');
 };
 
@@ -520,15 +549,17 @@ function target(ref) {
   const at = ref.indexOf(':'), kind = ref.slice(0, at), arg = ref.slice(at + 1);
   if (kind === 'album') { const a = ALBUMS.get(arg); return a && { kind, arg, name: a.name, cover: cover(a.cover, a.name), songs: a.songs }; }
   if (kind === 'artist') { const a = ARTISTS.get(arg); return a && { kind, arg, name: a.name, cover: cover(a.cover, a.name, 'round'), songs: a.songs }; }
+  if (kind === 'genre') { const g = GENRES.get(arg); return g && { kind, arg, name: g.name, cover: quad(g.songs, g.name), songs: g.songs }; }
   if (kind === 'list') { const l = DB.lists[arg]; return l && !l.del && { kind, arg, name: l.name, cover: listCover(l), songs: listSongs(l) }; }
   if (kind === 'liked') return { kind, arg, name: 'Liked songs', cover: heartCover, songs: likedSongs() };
 }
 const heartCover = `<span class="cv heart">${ico('heart')}</span>`;
 const likedSongs = () => SONGS.filter(s => liked(s.key)).sort((a, b) => DB.likes[b.key].u - DB.likes[a.key].u);
 const listSongs = l => l.items.map(k => BYKEY.get(k)).filter(Boolean);
-function listCover(l) {
-  const cs = [...new Map(listSongs(l).map(s => [coverOf(s), s])).entries()];
-  if (cs.length < 4) return cs.length ? cover(cs[0][0], cs[0][1].al?.name || cs[0][1].title) : `<span class="cv" style="${vars('', l.name)}"><i></i><b>${esc(l.name)}</b></span>`;
+const listCover = l => quad(listSongs(l), l.name);
+function quad(songs, name) {
+  const cs = [...new Map(songs.map(s => [coverOf(s), s])).entries()];
+  if (cs.length < 4) return cs.length ? cover(cs[0][0], cs[0][1].al?.name || cs[0][1].title) : `<span class="cv" style="${vars('', name)}"><i></i><b>${esc(name)}</b></span>`;
   return `<span class="cv quad">${cs.slice(0, 4).map(([c, s]) => cover(c, s.al?.name || s.title)).join('')}</span>`;
 }
 
@@ -541,15 +572,16 @@ function found() {
   const rank = (a, f) => a.sort((x, y) => first(norm(f(x))) - first(norm(f(y))));
   const ar = rank([...ARTISTS.values()].filter(x => hit(x.k)), x => x.name).slice(0, 8);
   const al = rank(shownAlbums().filter(x => hit(norm(x.name + ' ' + x.artist))), x => x.name).slice(0, 12);
-  const pl = lists().filter(l => hit(norm(l.name)));
+  const pl = lists().filter(l => hit(norm(l.name))), ge = [...GENRES.values()].filter(g => hit(norm(g.name))).sort((a, b) => b.songs.length - a.songs.length).slice(0, 3);
   const ly = inLyrics(), pt = inParts(hit);
   const so = rank(SONGS.filter(s => hit(s.find)), s => s.title).slice(0, 60);
-  if (!ar.length && !al.length && !pl.length && !so.length && !ly && !pt) return `<div class="empty"><h2>Nothing matches “${esc(query)}”</h2><p>Check the spelling, or try one word.</p></div>`;
-  return (ar.length ? ar.slice(0, 3).map(artistRow).join('') : '') + pl.map(listRow).join('')
+  if (!ar.length && !al.length && !pl.length && !ge.length && !so.length && !ly && !pt) return `<div class="empty"><h2>Nothing matches “${esc(query)}”</h2><p>Check the spelling, or try one word.</p></div>`;
+  return (ar.length ? ar.slice(0, 3).map(artistRow).join('') : '') + ge.map(genreRow).join('') + pl.map(listRow).join('')
     + (so.length ? `<div class="sec"><h2>Songs</h2></div>` + rows('found', so, { name: 'Search' }) : '') + pt + (so.length > 5 ? '' : ly)
     + (al.length ? `<div class="sec"><h2>Albums</h2></div><div class="hs">${al.map(a => albumCard(a)).join('')}</div>` : '') + (so.length > 5 ? ly : '');
 }
 const artistRow = x => `<button class="row" data-act="go" data-go="artist" data-arg="${esc(x.k)}">${cover(x.cover, x.name, 'round')}<span class="tx"><span class="cut">${esc(x.name)}</span><small class="cut">${[x.albums.length && plural(x.albums.length, 'album'), plural(x.songs.length, 'song')].filter(Boolean).join(', ')}</small></span></button>`;
+const genreRow = g => `<button class="row" data-act="go" data-go="genre" data-arg="${esc(g.k)}">${quad(g.songs, g.name)}<span class="tx"><span class="cut">${esc(g.name)}</span><small>${plural(g.songs.length, 'song')}</small></span></button>`;
 const listRow = l => `<button class="row" data-act="go" data-go="list" data-arg="${esc(l.id)}">${listCover(l)}<span class="tx"><span class="cut">${esc(l.name)}</span><small>${plural(listSongs(l).length, 'song')}</small></span></button>`;
 
 // Around the color wheel from red, then the greys from light to dark.
@@ -561,17 +593,19 @@ function rainbow(al) {
 const SORTS = {
   albums: { artist: ['Artist', (a, b) => byName(x => x.artist)(a, b) || a.year - b.year], name: ['Title', byName(x => x.name)], added: ['Recently added', (a, b) => b.added - a.added], year: ['Year', (a, b) => b.year - a.year], color: ['Color', (a, b) => rainbow(a) - rainbow(b)] },
   songs: { title: ['Title', byName(x => x.title)], artist: ['Artist', (a, b) => byName(x => x.artist)(a, b) || coll.compare(a.album, b.album) || a.track - b.track], added: ['Recently added', (a, b) => b.added - a.added], plays: ['Most played', (a, b) => plays(b.key) - plays(a.key)] },
-  artists: { name: ['Name', byName(x => x.name)], songs: ['Most songs', (a, b) => b.songs.length - a.songs.length] }
+  artists: { name: ['Name', byName(x => x.name)], songs: ['Most songs', (a, b) => b.songs.length - a.songs.length] },
+  genres: { songs: ['Most songs', (a, b) => b.songs.length - a.songs.length || byName(x => x.name)(a, b)], name: ['Name', byName(x => x.name)] }
 };
 const sorting = t => { const k = local.get('sort-' + t, Object.keys(SORTS[t])[0]); return SORTS[t][k] ? k : Object.keys(SORTS[t])[0]; };
 PAGES.library = () => {
-  const tab = local.get('tab', 'albums'), T = { playlists: 'Playlists', albums: 'Albums', artists: 'Artists', songs: 'Songs' };
+  const tab = local.get('tab', 'albums'), T = { playlists: 'Playlists', albums: 'Albums', artists: 'Artists', songs: 'Songs', genres: 'Genres' };
   let h = `<div class="top"><h1>Library</h1><button class="ib" data-act="new-list" aria-label="New playlist">${ico('plus')}</button></div><div class="pills">${Object.entries(T).map(([k, n]) => `<button class="pill ${k === tab ? 'on' : ''}" aria-pressed="${k === tab}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</div>`;
   if (tab === 'playlists') return h + `<button class="row" data-act="go" data-go="liked">${heartCover}<span class="tx"><span>Liked songs</span><small>${plural(likedSongs().length, 'song')}</small></span></button>` + lists().map(listRow).join('') + `<div style="padding:16px var(--pad)"><button class="btn" data-act="new-list">${ico('plus')}New playlist</button> <button class="btn" data-act="take">${ico('send')}Add from a friend</button></div>`;
   if (!SONGS.length) return h + noMusic();
-  const k = sorting(tab), sp = LOOK.lib !== 'covers', n = tab === 'albums' ? shownAlbums().length : tab === 'artists' ? ARTISTS.size : SONGS.length;
+  const k = sorting(tab), sp = LOOK.lib !== 'covers', n = tab === 'albums' ? shownAlbums().length : tab === 'artists' ? ARTISTS.size : tab === 'genres' ? GENRES.size : SONGS.length;
   h += `<div class="bar"><button class="sort" data-act="sort" data-t="${tab}" aria-label="Sort by ${SORTS[tab][k][0]}">${SORTS[tab][k][0]}${ico('down')}</button><span style="flex:1;text-align:right;padding-right:10px">${plural(n, tab.slice(0, -1))}</span>${tab === 'albums' ? `<button class="ib" data-act="look-lib" aria-label="Show albums as ${LOOKS[LOOK.lib][0].toLowerCase()}. Change">${ico(LOOKS[LOOK.lib][1])}</button>` : tab === 'songs' ? `<button class="ib" data-act="shuffle-all" aria-label="Shuffle all songs">${ico('shuffle')}</button>` : ''}</div>`;
   if (tab === 'albums') { if (k === 'color' && !warming && shownAlbums().some(x => !colors[x.cover] && !bad.has(x.cover))) warm(shownAlbums()).then(() => route().go === 'library' && render()); const a = shownAlbums().sort(SORTS.albums[k][1]); if (!a.length) return h + `<div class="empty"><p>None of your songs name an album. Open a song’s menu and choose Edit details to add one.</p></div>`; warm(a); return h + (sp ? shelves(a, LOOK.lib) : `<div class="grid">${a.map(x => albumCard(x)).join('')}</div>`); }
+  if (tab === 'genres') { const none = SONGS.filter(s => !s.genres.length).length; return h + [...GENRES.values()].sort(SORTS.genres[k][1]).map(genreRow).join('') + (none ? `<div class="empty"><p>${none === SONGS.length ? 'None of your songs name a genre yet.' : `${plural(none, 'song')} ${none === 1 ? 'has' : 'have'} no genre yet.`} Runout can look ${none === 1 ? 'it' : 'them'} up.</p><button class="btn main" data-act="genre-go">${ico('wand')}Find genres</button></div>` : ''); }
   if (tab === 'artists') return h + photoBar() + [...ARTISTS.values()].sort(SORTS.artists[k][1]).map(artistRow).join('');
   const hid = hiddenSongs().length;
   return h + rows('all', SONGS.slice().sort(SORTS.songs[k][1]), { name: 'All songs' }) + (hid ? `<div style="padding:16px var(--pad)"><button class="btn" data-act="go" data-go="hidden">${ico('hide')}${plural(hid, 'hidden song')}</button></div>` : '');
@@ -586,7 +620,7 @@ PAGES.album = k => {
   const sorting = ordering === k, gone = a.songs.filter(s => s.hid).length;
   if (discs && !sorting) a.songs.forEach((s, i) => { if (!i || a.songs[i - 1].disc !== s.disc) heads[i] = 'Disc ' + s.disc; });
   const who = ARTISTS.get(norm(people(a.artist)[0] || ''));
-  return sub(a.name) + hero(ref, target(ref), (who ? `<button data-act="go" data-go="artist" data-arg="${esc(who.k)}">${esc(a.artist)}</button>` : `<b>${esc(a.artist)}</b>`) + `<p class="mute">${[a.year || '', plural(a.songs.length, 'song'), length(a.dur), gone && gone + ' hidden'].filter(Boolean).join(', ')}</p>`,
+  return sub(a.name) + hero(ref, target(ref), (who ? `<button data-act="go" data-go="artist" data-arg="${esc(who.k)}">${esc(a.artist)}</button>` : `<b>${esc(a.artist)}</b>`) + `<p class="mute">${[esc(GENRES.get(albumGenre(a))?.name || ''), a.year || '', plural(a.songs.length, 'song'), length(a.dur), gone && gone + ' hidden'].filter(Boolean).join(', ')}</p>`,
     `<button class="ib" data-act="menu" data-ref="${esc(ref)}" aria-label="More for this album">${ico('more')}</button>`, a.cover, a.color) + noteBlock('a:' + k) + (sorting ? `<div class="obar"><span>Drag songs into the order you want.</span><button class="btn main" data-act="order-done">Done</button></div>` : '') + rows('album', a.songs, { name: a.name, go: ref }, { num: true, heads, sort: sorting }) + (sorting ? '' : a.songs.map(partList).join(''));
 };
 let ordering = null;
@@ -601,6 +635,14 @@ PAGES.artist = k => {
   return sub(x.name) + hero(ref, target(ref), `<p class="mute">${plural(x.songs.length, 'song')}</p>`, `<button class="ib" data-act="menu" data-ref="${esc(ref)}" aria-label="More for this artist">${ico('more')}</button><button class="ib" data-act="photos" data-k="${esc(k)}" aria-label="Choose photo">${ico('img')}</button>`, x.cover)
     + (x.albums.length ? `<div class="sec"><h2>Albums</h2></div><div class="hs">${x.albums.map(a => albumCard(a, true)).join('')}</div>` : '') + `<div class="sec"><h2>Songs</h2></div>` + rows('artist', top, { name: x.name, go: ref }, { sub: s => s.album || s.artist });
 };
+PAGES.genre = k => {
+  const g = GENRES.get(k); if (!g) return;
+  const ref = 'genre:' + k, als = shownAlbums().filter(a => albumGenre(a) === k).sort(byName(a => a.artist)), top = g.songs.slice().sort((a, b) => plays(b.key) - plays(a.key) || byName(s => s.artist)(a, b) || byName(s => s.title)(a, b));
+  return sub(g.name) + hero(ref, target(ref), `<p class="mute">${plural(g.songs.length, 'song')}</p>`, `<button class="ib" data-act="menu" data-ref="${esc(ref)}" aria-label="More for this genre">${ico('more')}</button>`)
+    + (als.length ? `<div class="sec"><h2>Albums</h2></div><div class="hs">${als.map(a => albumCard(a)).join('')}</div>` : '') + `<div class="sec"><h2>Songs</h2></div>` + rows('genre', top, { name: g.name, go: ref });
+};
+/** The genre most of an album's songs share. */
+function albumGenre(a) { const n = {}; for (const s of a.songs) for (const g of s.genres) { const k = genreKey(g); n[k] = (n[k] || 0) + 1; } const b = Object.entries(n).sort((x, y) => y[1] - x[1])[0]; return b && b[1] * 2 >= a.songs.length ? b[0] : ''; }
 PAGES.liked = () => {
   const x = target('liked:');
   return sub(x.name) + hero('liked:', x, `<p class="mute">${plural(x.songs.length, 'song')}</p>`, '') + (x.songs.length ? rows('liked', x.songs, { name: x.name, go: 'liked:' }) : `<div class="empty"><p>Tap the heart on a playing song and it’s kept here.</p></div>`);
@@ -657,6 +699,7 @@ function tick() {
   const s = cur(); if (!s) return;
   tickLyrics(); noteTick(); partTick();
   const d = P.dur || s.dur, p = nowPos(), bar = $('#mini .pr i'); if (bar) bar.style.transform = `scaleX(${d ? p / d : 0})`;
+  if (LOOK.now === 'cassette') { const [a, b] = reels(tapeAt()); for (const e of document.querySelectorAll('.tape')) { e.style.setProperty('--ra', a); e.style.setProperty('--rb', b); } }
   const k = $('#seek'); if (!k || (!DESK && $('#now').hidden)) return;
   const v = dragging ? k.value / 1000 * d : p;
   if (!dragging) k.value = d ? p / d * 1000 : 0;
@@ -825,6 +868,7 @@ function edit(songs) {
   const one = songs.length === 1, s = songs[0], same = f => songs.every(x => x[f] === s[f]) ? s[f] : '';
   const inp = (n, label, v, ph = '') => `<label>${label}<input name="${n}" autocomplete="off" value="${esc(v)}" placeholder="${esc(ph)}"></label>`;
   const nums = (n, label, v) => `<label>${label}<input name="${n}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" value="${v || ''}"></label>`;
+  const gen = x => x.genres.join(', '), shared = songs.every(x => gen(x) === gen(s)) ? gen(s) : ''; // left empty for songs that differ, and then nothing changes
   onForm = f => {
     const from = songs[0].al, whole = from && songs.length === from.songs.length && DB.albums[from.k];
     for (const x of songs) {
@@ -835,6 +879,7 @@ function edit(songs) {
       if (one && !f.album.value.trim() && x.album) e.album = '';
       const num = (k, lo, hi) => { const v = Math.round(+f[k]?.value); if (f[k]?.value && v >= lo && v <= hi && v !== x[k]) { e[k] = v; if (k !== 'year') e.ord = 1; } };
       num('year', 1000, 2999); if (one) { num('track', 1, 999); num('disc', 1, 99); }
+      const g = genresOf(f.genre.value, true).join('; '); if (g !== x.genres.join('; ') && (g || shared)) e.genre = g;
       if (f.ex.value && (f.ex.value === 'N' ? '' : f.ex.value) !== x.ex) e.ex = f.ex.value;
       DB.edits[x.key] = e;
     }
@@ -842,8 +887,8 @@ function edit(songs) {
     if (from && songs.length === from.songs.length) { build(); const to = BYKEY.get(songs[0].key).al; if (to && to.k !== from.k) { if (noteOf('a:' + from.k)) DB.notes['a:' + to.k] = { ...DB.notes['a:' + from.k], u: Date.now() }; for (const n of Object.values(DB.notes)) if (n.a === from.k) { n.a = to.k; n.u = Date.now(); } } } // its covers follow a renamed album
     after('Details saved', songs);
   };
-  const edited = songs.some(x => { const e = DB.edits[x.key]; return e && Object.keys(e).some(k => k !== 'u' && k !== 'ex'); });
-  sheet(`<div class="hd"><div><h2>Edit ${one ? 'song' : 'album'}</h2><p class="mute">Changes how it’s filed in Runout. Your audio files aren’t altered.</p></div></div><form>${one ? inp('title', 'Title', s.title) : ''}${inp('artist', one ? 'Artist' : 'Artist on every song', same('artist'), one ? '' : 'Different on each song')}${inp('album', 'Album', same('album'))}${inp('aa', 'Album artist', same('aa') || (s.al?.artist === 'Various artists' ? '' : s.al?.artist || ''), 'Various artists')}<div class="three">${one ? nums('track', 'Track', s.track) + nums('disc', 'Disc', s.disc) : ''}${nums('year', 'Year', same('year'))}</div>${exPick(songs)}${one ? '' : '<p class="mute">To join two albums, give both the same name and album artist.</p>'}<div class="two">${edited ? '<button type="button" class="btn" data-act="unedit">Use file’s tags</button>' : ''}<button class="btn main">Save</button></div></form>`);
+  const edited = songs.some(x => { const e = DB.edits[x.key]; return e && Object.keys(e).some(k => k !== 'u' && k !== 'ex' && (k !== 'genre' || x.said)); });
+  sheet(`<div class="hd"><div><h2>Edit ${one ? 'song' : 'album'}</h2><p class="mute">Changes how it’s filed in Runout. Your audio files aren’t altered.</p></div></div><form>${one ? inp('title', 'Title', s.title) : ''}${inp('artist', one ? 'Artist' : 'Artist on every song', same('artist'), one ? '' : 'Different on each song')}${inp('album', 'Album', same('album'))}${inp('aa', 'Album artist', same('aa') || (s.al?.artist === 'Various artists' ? '' : s.al?.artist || ''), 'Various artists')}<div class="three">${one ? nums('track', 'Track', s.track) + nums('disc', 'Disc', s.disc) : ''}${nums('year', 'Year', same('year'))}</div>${inp('genre', 'Genre', shared, one || songs.every(x => gen(x) === gen(s)) ? 'Separate more than one with commas' : 'Different on each song').replace('<input', '<input list="gl"')}<datalist id="gl">${[...GENRES.values()].map(g => `<option value="${esc(g.name)}">`).join('')}</datalist>${exPick(songs)}${one ? '' : '<p class="mute">To join two albums, give both the same name and album artist.</p>'}<div class="two">${edited ? '<button type="button" class="btn" data-act="unedit">Use file’s tags</button>' : ''}<button class="btn main">Save</button></div></form>`);
   editing = songs;
 }
 let editing = [];
@@ -1103,7 +1148,7 @@ const ACT = {
   space: async d => { SND.space = d.m; local.set('sound', SND); $('#space').innerHTML = spaceUI(); if (!await Native.space(d.m) && P.playing) app.flat(); },
   between: d => { setSound({ mode: d.m }); $('#betw').innerHTML = betweenUI(); },
   'look-lib': () => menu('<h2>Show albums as</h2>', Object.entries(LOOKS).map(([k, [n, i]]) => [i, n, () => { LOOK.lib = k; local.set('look', LOOK); render(); }, k === LOOK.lib])),
-  'look-now': () => menu('<h2>Show what’s playing as</h2>', [...Object.entries(LOOKS).map(([k, [n, i]]) => [i, n.replace(/s$/, ''), () => setLook({ now: k }), k === LOOK.now]), ['repeat', LOOK.spin ? 'Stop the spinning' : 'Spin while playing', () => setLook(LOOK.spin ? { spin: false } : { spin: true, now: round(LOOK.now) ? LOOK.now : 'vinyl' })], ['pen', 'Vinyl design', () => openVinyls(cur()?.al)]]),
+  'look-now': () => menu('<h2>Show what’s playing as</h2>', [...Object.entries(LOOKS).map(([k, [n, i]]) => [i, n.replace(/s$/, ''), () => setLook({ now: k }), k === LOOK.now]), ['repeat', LOOK.spin ? 'Stop the spinning' : 'Spin while playing', () => setLook(LOOK.spin ? { spin: false } : { spin: true, now: turns(LOOK.now) ? LOOK.now : 'vinyl' })], ['pen', 'Vinyl design', () => openVinyls(cur()?.al)]]),
   'color-pick': d => { CO.c = d.c; CO.hsl = toHsl(d.c); drawColor(); }, 'color-save': () => saveColor(CO.c), 'color-auto': () => saveColor(''),
   'new-list': () => nameList('New playlist', '', 'Create', n => go('list', newList(n))),
   op: d => { const f = sheetActs[d.i][2], h = $('#sheet').innerHTML; f(); if ($('#sheet').innerHTML === h) closeSheet(); },
@@ -1111,7 +1156,7 @@ const ACT = {
     const q = $('#cq')?.checked, songs = CLN.L.filter(r => r.to && (!r.q || q)).map(r => r.to), no = CLN.L.length - songs.length; if (!songs.length) return toast('No clean songs to put in it yet');
     closeSheet(); const id = newList(CLN.name + ' (Clean)'); DB.lists[id].items = [...new Set(songs.map(s => s.key))]; touch(DB.lists[id]); go('list', id); toast(`Made with ${plural(songs.length, 'song')}${no ? `, ${no} left out` : ''}`);
   },
-  unedit: () => { for (const s of editing) { const ex = DB.edits[s.key]?.ex; DB.edits[s.key] = { ...(ex && { ex }), u: Date.now() }; } after('Using the file’s tags', editing); },
+  unedit: () => { for (const s of editing) { const { ex, genre } = DB.edits[s.key] || {}; DB.edits[s.key] = { ...(ex && { ex }), ...(genre != null && !s.said && { genre }), u: Date.now() }; } after('Using the file’s tags', editing); },
   'add-music': () => { closeSheet(); APPLE.music(); }, 'apple-folder': () => { closeSheet(); APPLE.pick(); }, 'apple-own': () => { closeSheet(); APPLE.home(); },
   only: d => { closeSheet(); if (!!d.on !== ONLY) Native.only(!!d.on); },
   folder: d => { closeSheet(); Native.folder(d.how); }, 'show-folder': () => Native.show(),

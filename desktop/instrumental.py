@@ -346,7 +346,7 @@ class Instrumentals:
         import mutagen
         album = s.get("album") or ""
         t = {"title": (s.get("title") or path.stem) + " (Instrumental)", "artist": s.get("artist"), "album": album + " (Instrumentals)" if album else "Instrumentals", "albumartist": s.get("aa"),
-             "date": str(s["year"]) if s.get("year") else "", "tracknumber": str(s["track"]) if s.get("track") else "", "discnumber": str(s["disc"]) if s.get("disc") else ""}
+             "date": str(s["year"]) if s.get("year") else "", "tracknumber": str(s["track"]) if s.get("track") else "", "discnumber": str(s["disc"]) if s.get("disc") else "", "genre": s.get("genre")}
         a = mutagen.File(str(f), easy=True)
         if a.tags is None:
             a.add_tags()

@@ -8,14 +8,16 @@ A music player for the files you already own. No account, ads or subscription (i
 ![Runout on a phone: the shelf, a custom record playing, a note on a lyric, and a vinyl design](docs/phone.png)
 
 ## What it does
-- **Your shelf:** albums stand as books, records or CDs w/ custom colors taken from their covers. **Pull a record** randomly picks one for you.
-- **Playing:** cover can change to a spinning record or CD. Features Crossfade or **Automix**, which matches the tempo of two songs as they change. On a computer, **3D sound** can put the song in a room, open it out wide or circle it around your head (use headphones).
+- **Your shelf:** albums stand as books, records, CDs or cassettes w/ custom colors taken from their covers. **Pull a record** randomly picks one for you.
+- **Playing:** cover can change to a spinning record, a CD, or a cassette that winds as the song plays. Features Crossfade or **Automix**, which matches the tempo of two songs as they change. On a computer, **3D sound** can put the song in a room, open it out wide or circle it around your head (use headphones).
 - **Instrumentals:** on a computer, make a copy of a song without the singing. There are two ways: Standard, and Heavy mix for heavier songs. The original is never touched, and the copy syncs to your phone. You may still hear a little of the voice.
 - **Vinyl designs:** splatter, marble, contour lines, leaves, your own drawing or picture, for one album or all of them.
 - **Lyrics and notes:** pin a note to a song, an album or a single line. It comes up when the song gets there. Android has a widget for them.
 - **With friends:** send notes, playlists and invitations to listen together as ordinary messages. No account or server needed!
 - **Long files:** an album kept in one file can have a track list, with next and previous moving through it.
 - **Things to make:** lyric cards, a cover made of all your other covers and your year in music (very original...)
+- **Genres:** read from your files, and looked up for songs that don't have one. Browse them in your library, or set your own under Edit details.
+- **Haven't played in a while:** the home screen brings back songs you've forgotten, with a new pick every day.
 - **Explicit or clean:** songs show an E or a C, from the file, from Deezer or set by you. Turn the labels off in Settings, or have Runout make a clean version of an album as a playlist.
 - **Tidying up:** edit titles, covers and artist photos, find duplicates and hide songs, all without changing your files.
 
@@ -109,7 +111,7 @@ In Runout on the phone, open **Settings** and choose **Only the Runout Music fol
 - **It copied, but Runout doesn't show it:** make sure Runout is set to the same folder that Syncthing uses, then choose **Settings > Look for new music**.
 
 ## Titles, covers, photos and lyrics
-**Find titles, covers and lyrics** looks songs up in Deezer's catalog and on [LRCLIB](https://lrclib.net), and shows you each
+**Find titles, covers and lyrics** (and genres) looks songs up in Deezer's catalog and on [LRCLIB](https://lrclib.net), and shows you each
 suggested title and cover before using it. Artist photos and the track lists of long files are looked up in Deezer's catalog too, when you ask. It sends the song's title, artist, album and length. Your audio files are never changed.
 It's on the home screen on a computer, and under **Settings** on a phone. Runout goes online only when you ask it to: to look things up, and on a computer to download what it needs for your first instrumental (about 100 to 240 MB, from PyPI and Hugging Face, removable in Settings). Your music is never sent anywhere. The phone apps can't reach anything but Deezer and LRCLIB. Runout isn't affiliated with Deezer or LRCLIB.
 
