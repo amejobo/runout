@@ -1,0 +1,14 @@
+Linux-7.0.0-1020-azure-aarch64-with-glibc2.39 3.12.3 4 cores 
+the song itself (0.5, 0)
+small True
+   model 1
+   song 37
+  result {'made': ['Instrumentals/Josh Woodward/Better Days (Instrumental).m4a'], 'failed': [], 'error': '', 'disk': 185226571} seconds for the song 219
+  closeness (16.5, 0) Better Days (Instrumental).m4a 6847662
+big True
+   model 1
+   song 3
+  result {'made': ['Instrumentals/Josh Woodward/Better Days (Instrumental).m4a'], 'failed': [], 'error': '', 'disk': 350839207} seconds for the song 147
+  closeness (13.4, 0) Better Days (Instrumental).m4a 6572887
+[0;93m2026-12-29 06:05:53.774405017 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+
