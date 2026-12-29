@@ -95,7 +95,8 @@ with sync_playwright() as pw:
   ev('ask("/api/lookup",{genresOnly:true,songs:[{key:"F/1 First.mp3",title:"Blinding Lights",artist:"The Weeknd",album:"After Hours",dur:200000}]})'); until(lambda:not ev('ask("/api/lookup")')['running'],40); r=ev('ask("/api/lookup")'); ok('finds a genre on the real Deezer',bool(r['results'] and r['results'][0]['genre']),r); print('     ',r['results']); ev('ask("/api/lookup",{})')
   # lyrics, with the real engine and the real download
   def words(lines,to):
-    ev("L=>{if(!cur())playSongs([SONGS[0]],0,null,false);openNow();lyr=true;LY={key:cur().key+Math.random(),at:-1,lines:L.map((s,i)=>({t:i*9000,s})),plain:''};drawNow();fillLyrics();WORDS_IN.open()}",lines); pg.wait_for_selector('.wds'); pg.select_option('.wds [name=to]',to); pg.wait_for_timeout(200); pg.click('.wds .btn.main')
+    ev("()=>{if(!cur())playSongs([SONGS[0]],0,null,false);lyr=true;openNow()}"); pg.wait_for_timeout(1500)
+    ev("L=>{LY={key:cur().key,at:-1,lines:L.map((s,i)=>({t:i*9000,s})),plain:''};fillLyrics();WORDS_IN.open()}",lines); pg.wait_for_selector('.wds'); pg.select_option('.wds [name=to]',to); pg.wait_for_timeout(200); pg.click('.wds .btn.main')
     try: pg.wait_for_selector('.ltr',timeout=240000)
     except Exception: pass
     return pg.locator('#lyr .ltr').all_inner_texts()
