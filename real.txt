@@ -1,0 +1,8 @@
+macOS-15.8.3-x86_64-i386-64bit 3.9.6 4 cores Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz
+the song itself (0.5, 0)
+small True
+   engine 1
+   model 3
+   song 6
+  result {'made': ['Instrumentals/Josh Woodward/Better Days (Instrumental).m4a'], 'failed': [], 'error': '', 'disk': 154010091} seconds for the song 262
+  closeness (16.5, 0) Better Days (Instrumental).m4a 7534770
