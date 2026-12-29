@@ -1,0 +1,6 @@
+hq3 params 55657dd70583b0fedfba5f67df11d711 {'compensate': 1.022, 'mdx_dim_f_set': 3072, 'mdx_dim_t_set': 8, 'mdx_n_fft_scale_set': 6144, 'primary_stem': 'Instrumental'}
+  using Crawford_Street-17897 ['Josh_Woodward_-_03_-_Cherry.mp3']
+song seconds 251.1204081632653 cores 3
+hq3 seconds 555.2 peak MB so far 2278
+ht seconds 396.0 peak MB so far 2699
+ft seconds 359.1 peak MB so far 2875
