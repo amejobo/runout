@@ -35,5 +35,8 @@ try:
   js("(()=>{const f=document.querySelector('.wds [name=to]');f.value='en';f.dispatchEvent(new Event('change',{bubbles:true}))})()"); time.sleep(.5); t=time.time(); js("document.querySelector('.wds .btn.main').click()")
   g=until("!!document.querySelector('.ltr')||/Couldn|didn/.test(document.querySelector('#toast').textContent)",240); r=js("[...document.querySelectorAll('.ltr')].map(x=>x.textContent).join(' / ')"); say(r,round(time.time()-t,1),'s'); ok('translates lyrics','city' in str(r) and 'tonight' in str(r),js("document.querySelector('#toast').textContent")); shot('4-translated')
   ok('nothing from elsewhere',js("fetch('/big?u='+encodeURIComponent('https://example.com/')).then(r=>r.status)")!=200); say(js('performance.memory?.usedJSHeapSize'))
+  js("(WORDS_IN.off(),closeNow(),go('home'),0)"); bars=lambda:adb('shell','dumpsys','window').count('LIGHT_STATUS_BAR'); d=bars()
+  js("(ACT['theme-set']({k:'light'}),0)"); shot('5-light-sheet'); js("(closeSheet(),0)"); shot('6-light'); ok('light theme',js("getComputedStyle(document.body).backgroundColor")=='rgb(238, 243, 241)'); js("(openNow(),0)"); shot('7-light-player'); js("(closeNow(),0)"); time.sleep(1)
+  W.close(); adb('shell','am','force-stop',pk); adb('shell','monkey','-p',pk,'-c','android.intent.category.LAUNCHER','1'); time.sleep(6); shot('8-reopened')
 except Exception as e: ok('finished',False,repr(e))
 open('logcat.txt','w').write(adb('logcat','-d')[-60000:]); say('ALL PASSED' if not bad else 'FAILED'); sys.exit(bool(bad))
