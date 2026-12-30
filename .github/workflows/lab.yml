@@ -15,5 +15,5 @@ jobs:
       - if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          mkdir /tmp/r; cp log.txt *.png logcat.txt /tmp/r/ || true; cd /tmp/r; git init -qb lab-android-results; git add -A; git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm r
+          mkdir /tmp/r; tail -c 400000 live.txt > live2.txt; free -m > mem.txt; sudo dmesg | tail -30 >> mem.txt; cp log.txt *.png logcat.txt live2.txt mem.txt /tmp/r/ || true; cd /tmp/r; git init -qb lab-android-results; git add -A; git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm r
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" lab-android-results

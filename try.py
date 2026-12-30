@@ -1,5 +1,5 @@
 import json,subprocess,sys,time,urllib.request,websocket
-L=open('log.txt','w')
+L=open('log.txt','w'); LC=subprocess.Popen('sleep 5; adb logcat -v time > live.txt 2>&1',shell=True)
 def say(*a): print(*a,flush=True); print(*a,file=L,flush=True)
 def adb(*a): r=subprocess.run(['adb',*a],capture_output=True,text=True); return (r.stdout+r.stderr).strip()
 bad=0
@@ -14,7 +14,7 @@ def connect():
   W=None
   for i in range(60):
     try:
-      pid=adb('shell','pidof',pk); adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid); p=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json',timeout=5)); W=websocket.create_connection(p[0]['webSocketDebuggerUrl'],suppress_origin=True,timeout=45,timeout=400); break
+      pid=adb('shell','pidof',pk); adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid); p=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json',timeout=5)); W=websocket.create_connection(p[0]['webSocketDebuggerUrl'],suppress_origin=True,timeout=60); break
     except Exception as e: last=repr(e); time.sleep(2)
 connect()
 if not W: say('no way in',last); shot('stuck'); open('logcat.txt','w').write(adb('logcat','-d')[-60000:]); sys.exit(1)
@@ -41,8 +41,8 @@ try:
   js("ACT.toggle(),0"); time.sleep(1); js("TONE.acts['tone-speed']({n:1.25}),closeSheet(),0"); time.sleep(1.5); a=st(); ok('changing it while paused doesn’t start the song',a[1] is False,a); time.sleep(1); b=st(); ok('really paused',b[0]==a[0],(a,b)); js("ACT.toggle(),0"); time.sleep(1); r=rate(); ok('and it’s used when it goes on',abs(r[0]-1.25)<.08,r)
   js("(()=>{TONE.state.pitch=5;TONE.state.eq=true;TONE.acts['tone-eq']({k:'bass'});TONE.open()})(),0"); time.sleep(1.5); shot('1-tone'); fx=adb('shell','dumpsys','media.audio_flinger'); ok('the equalizer is on in Android',js("TONE.state.eq") is True and ('qualizer' in fx),fx[-600:])
   js("closeSheet(),0"); play(1); t=time.time(); ok('the next song follows by itself at another speed',until("P.i===2&&P.playing",20),st()); ok('at the right moment',8<time.time()-t<13,time.time()-t); time.sleep(1.5); r=rate(3); ok('at the same speed',abs(r[0]-1.25)<.09,r)
-  js("TONE.acts['tone-reset'](),closeSheet(),0"); play(1); ok('and follows as before at normal speed',until("P.i===2&&P.playing",20),st()); r=rate(3); ok('at normal speed',abs(r[0]-1)<.06,r)
-  play(0); js("VIZ.acts['viz-set']({k:'bars'}),closeSheet(),setLook({now:'reel'}),openNow(),0"); ok('the visualizer reads the song',until("VIZ.kept.size>0&&[...VIZ.kept.values()][0].some(x=>x>100)",30)); time.sleep(2); shot('2-now'); js("ACT['viz-full'](),0"); time.sleep(1.5); shot('3-full'); js("back(),closeNow(),0"); js("ACT['look-now'](),0"); time.sleep(1); shot('4-looks'); js("closeSheet(),ACT.toggle(),0")
+  js("TONE.acts['tone-reset'](),closeSheet(),0"); play(1); ok('and follows as before at normal speed',until("P.i===2&&P.playing",20),st()); time.sleep(1.5); r=rate(3); ok('at normal speed',abs(r[0]-1)<.06,r)
+  play(0); js('ACT.toggle(),0')
   # the alarm: with Runout gone and the phone asleep
   adb('root'); time.sleep(4); adb('wait-for-device'); connect()
   js("Native.setAlarms(JSON.stringify([{id:7,on:true,h:(d=>d.getHours())(new Date(Date.now()+9e4)),m:(d=>d.getMinutes())(new Date(Date.now()+9e4)),days:[],what:'all',mix:true,rise:true,q:SONGS.slice(0,3).map(s=>wire(s))}])),0"); time.sleep(1); say(js("new Date().toString()"),js("Native.alarms().slice(0,120)")); d=adb('shell','dumpsys','alarm'); ok('Android has it',"app.crate.RING" in d); say(adb('shell','dumpsys','deviceidle','get','deep'))
@@ -60,5 +60,7 @@ try:
   # after a restart of the phone
   js("Native.setAlarms(JSON.stringify([{id:8,on:true,h:5,m:0,days:[1,2,3,4,5],what:'all',q:[]}])),0"); time.sleep(1); d=adb('shell','dumpsys','alarm'); ok('weekdays are booked',"app.crate.RING" in d)
   adb('shell','am','start-foreground-service','-n',pk+'/.Player','-a','ring','--el','id','8'); time.sleep(6); au=adb('shell','dumpsys','audio'); ok('no songs: the phone’s own alarm sound',re.search(r'state:started[^\n]*USAGE_ALARM',au),re.findall(r'[^\n]*(?:USAGE_ALARM)[^\n]*',au)[:6]); adb('shell','am','startservice','-n',pk+'/.Player','-a','ring-stop'); time.sleep(2); au=adb('shell','dumpsys','audio'); ok('and it stops too',not re.search(r'state:started[^\n]*USAGE_ALARM',au))
+  adb('shell','input','keyevent','KEYCODE_WAKEUP'); adb('shell','locksettings','clear','--old','1234'); adb('shell','wm','dismiss-keyguard'); adb('shell','am','start','-n',pk+'/.Main'); time.sleep(3); connect()
+  play(0); js("VIZ.acts['viz-set']({k:'bars'}),closeSheet(),setLook({now:'reel'}),openNow(),0"); ok('the visualizer reads the song',until("VIZ.kept.size>0&&[...VIZ.kept.values()][0].some(x=>x>100)",30)); time.sleep(2); shot('2-now'); js("ACT['viz-full'](),0"); time.sleep(1.5); say('emulator alive',subprocess.run(['pgrep','-fc','qemu-system'],capture_output=True,text=True).stdout.strip(),adb('shell','cat','/proc/meminfo').split('\n')[1:3]); shot('3-full'); say('emulator alive',subprocess.run(['pgrep','-fc','qemu-system'],capture_output=True,text=True).stdout.strip(),adb('shell','cat','/proc/meminfo').split('\n')[1:3]); js("back(),closeNow(),0"); js("ACT['look-now'](),0"); time.sleep(1); say('emulator alive',subprocess.run(['pgrep','-fc','qemu-system'],capture_output=True,text=True).stdout.strip(),adb('shell','cat','/proc/meminfo').split('\n')[1:3]); shot('4-looks'); js("closeSheet(),0")
 except Exception as e: import traceback; ok('finished',False,traceback.format_exc()[-900:])
-lg=adb('logcat','-d'); open('logcat.txt','w').write('\n'.join(l for l in lg.split('\n') if 'Runout' in l or 'AndroidRuntime' in l or 'app.crate' in l)[-60000:]); ok('nothing crashed','FATAL EXCEPTION' not in lg or pk not in lg[lg.index('FATAL EXCEPTION'):][:600]); say('ALL PASSED' if not bad else 'FAILED'); sys.exit(bool(bad))
+lg=open('live.txt',errors='replace').read(); open('logcat.txt','w').write('\n'.join(l for l in lg.split('\n') if 'Runout' in l or 'AndroidRuntime' in l or 'app.crate' in l)[-60000:]); ok('nothing crashed','FATAL EXCEPTION' not in lg or pk not in lg[lg.index('FATAL EXCEPTION'):][:600]); say('ALL PASSED' if not bad else 'FAILED'); sys.exit(bool(bad))
