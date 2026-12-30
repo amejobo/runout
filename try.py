@@ -6,7 +6,8 @@ bad=0
 def ok(n,v,i=''):
   global bad; bad+=not v; say(('ok   ' if v else 'FAIL ')+n,'' if v else i)
 def shot(n): time.sleep(.8); open(n+'.png','wb').write(subprocess.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout)
-say(adb('install','-g','Runout.apk')); [(adb('push',f'{k}.mp3',f'/sdcard/Music/{k}.mp3'),adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d',f'file:///sdcard/Music/{k}.mp3')) for k in (1,2,3)]; time.sleep(3)
+time.sleep(150); say(adb('install','-g','Runout.apk')); # a new phone's Google services restart themselves at first
+[(adb('push',f'{k}.mp3',f'/sdcard/Music/{k}.mp3'),adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d',f'file:///sdcard/Music/{k}.mp3')) for k in (1,2,3)]; time.sleep(3)
 pk=[l.split(':')[1] for l in adb('shell','pm','list','packages').split() if 'crate' in l][0]; say(pk,adb('shell','monkey','-p',pk,'-c','android.intent.category.LAUNCHER','1')[-60:])
 def connect():
   global W,last
