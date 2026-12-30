@@ -1,0 +1,68 @@
+ok   installs without an administrator 
+ok   in the Start menu 
+ok   server starts 
+ok   asks for a language the first time 
+ok   installs Spanish from GitHub, and nothing stays in English 
+ok   one window 
+ok   knows it is Windows 
+ok   names the folder plainly 
+ok   makes the folder 
+ok   songs appear by themselves 
+ok   names and folders right 
+ok   plays First 
+ok   plays Second 
+ok   plays Third 
+ok   plays Fourth 
+ok   plays Fifth 
+ok   plays Sixth 
+ok   plays Lossless 
+ok   plays Eighth 
+ok   the next song follows 
+ok   measured for Automix and volume 
+ok   nothing left behind 
+ok   playlist saved with the music 
+ok   and it can be saved while something else reads it 
+ok   another folder 
+ok   a missing one is refused 
+ok   the folder chooser opens 
+ok   cancel changes nothing 
+ok   and the one picked is used 
+ok   finds covers on the real Deezer 
+ok   its own typefaces 
+ok   3D sound turns on 
+ok   and is really heard 
+ok   finds a genre on the real Deezer 
+      [{'key': 'F/1 First.mp3', 'set': {}, 'sure': True, 'found': True, 'lyrics': '', 'ex': 'C', 'genre': 'R&B'}]
+ok   translates lyrics from Spanish 
+     ['The city fell asleep and I keep thinking of you', "Tell me if you're coming back tonight"]
+ok   shows the song on Discord 
+ok   and leaves when turned off 
+ok   the mini player is small and stays on top 
+ok   and shows the song 
+ok   and goes back 
+ok   speed, pitch and equalizer 
+ok   the title bar goes light too 
+ok   and dark again 
+ok   makes an instrumental 
+ok   and plays it 
+ok   works on a PC without the Visual C++ runtime 
+ok   and the downloads can go 
+ok   closing hides the window 
+ok   and the music goes on to the next song 
+ok   opening it again brings it back 
+ok   still one copy 
+ok   paused 
+ok   closing while paused quits 
+ok   and the server with it 
+errors []
+ok   remembers the library, and where you were 
+ok   refuses an update from elsewhere 
+ok   starts an update 
+ok   updates itself and opens again 
+ok   with the library still there 
+ok   updates while it is open 
+ok   and keeps the library 
+ok   asking a closed app to quit is fine 
+ok   uninstalls, even while open 
+ok   and leaves your music and library 
+ALL PASSED
