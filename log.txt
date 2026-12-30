@@ -1,0 +1,28 @@
+ok   other extensions stay on 
+ok   it knows where Runout is 
+ok   GNOME starts 
+     GNOME Shell 49.10
+ok   the extension is on, with no error 
+ok   out of sight with nothing playing 
+ok   shows the song 
+ok   a long title is cut short 
+ok   a pretend mouse to test with 
+ok   a click plays or pauses, once 
+ok   the middle button likes 
+ok   scrolling changes the song, one at a time 
+ok   one swipe on a touchpad is one song 
+ok   a heart when it’s liked, faint when paused 
+ok   the right button opens the menu 
+ok   with these in it 
+ok   lyrics on 
+ok   and remembered 
+ok   the words 
+ok   hides when Runout goes away 
+ok   and comes back with it 
+ok   showing the song again 
+ok   one helper at a time 
+ok   switched off, it’s all gone 
+ok   and on again 
+ok   nothing in GNOME’s log 
+ALL PASSED
+gnome-shell-calendar-server[551]: Lost (or failed to acquire) the name org.gnome.Shell.CalendarServer - exiting
