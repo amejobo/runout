@@ -14,7 +14,7 @@ def connect():
   W=None
   for i in range(60):
     try:
-      pid=adb('shell','pidof',pk); adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid); p=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json',timeout=5)); W=websocket.create_connection(p[0]['webSocketDebuggerUrl'],suppress_origin=True,timeout=400); break
+      pid=adb('shell','pidof',pk); adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid); p=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json',timeout=5)); W=websocket.create_connection(p[0]['webSocketDebuggerUrl'],suppress_origin=True,timeout=45,timeout=400); break
     except Exception as e: last=repr(e); time.sleep(2)
 connect()
 if not W: say('no way in',last); shot('stuck'); open('logcat.txt','w').write(adb('logcat','-d')[-60000:]); sys.exit(1)
