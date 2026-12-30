@@ -48,7 +48,7 @@ def until(f,s=15):
 B="Main.panel.statusArea['runout@amejobo.github.io']"; ID='runout@amejobo.github.io'
 started=until(lambda:ev('1+1')==2,60); ok('GNOME starts',started,(T/'log').read_text()[-1500:]); started or sys.exit([p.terminate() for p in (sh,*mocks,sb)] and 1); print('    ',subprocess.run(['gnome-shell','--version'],capture_output=True,text=True).stdout.strip())
 try:
-  st=ev(f"(()=>{{const e=Main.extensionManager.lookup('{ID}');return JSON.stringify([e?.state,e?.error?.message||''])}})()"); ok('the extension is on, with no error',st in([1,''],['1','']) or (isinstance(st,list) and st[0]==1),st); ok('out of sight with nothing playing',ev(f'{B}.visible')==False,ev(f'{B}.visible'))
+  st=ev(f"(()=>{{const e=Main.extensionManager.lookup('{ID}');return JSON.stringify([e?.state,e?.error?.message||''])}})()"); print('    ',ev(f"(()=>{{const e=Main.extensionManager.lookup('{ID}');return String(e?.error)+' | '+String(e?.error?.stack)}})()"),ev('JSON.stringify(Object.keys(imports.gi.Clutter).filter(k=>/Gesture|Controller/.test(k)))')); ok('the extension is on, with no error',st in([1,''],['1','']) or (isinstance(st,list) and st[0]==1),st); ok('out of sight with nothing playing',ev(f'{B}.visible')==False,ev(f'{B}.visible'))
   put=lambda **d:open(say,'a').write(json.dumps(d,ensure_ascii=False)+'\n') and time.sleep(.6); text=lambda:ev(f"{B}.get_first_child().get_children()[1].text")
   put(text='Perpetual &lt;Descent&gt; – tokyona &amp; co',alt='playing',**{'class':['playing']}); ok('shows the song',ev(f'{B}.visible')==True and text()=='Perpetual <Descent> – tokyona & co',text()); ev("Main.overview.hide()"); time.sleep(1.5)
   subprocess.run(['gdbus','call','--session','-d','org.gnome.Shell.Screenshot','-o','/org/gnome/Shell/Screenshot','-m','org.gnome.Shell.Screenshot.Screenshot','false','false',str(T/'1.png')],capture_output=True)
@@ -71,4 +71,4 @@ finally: [p.terminate() for p in (sh,*mocks,sb)]
 if not os.environ.get('NOAPP'):
   r=subprocess.run([sys.executable,str(APP/'runout.py'),'gnome','--remove'],capture_output=True,text=True); ok('the command removes it',not E.exists() and gs('enabled-extensions')==['someone@else'],(r,gs('enabled-extensions')))
 for i in (1,2): (T/f'{i}.png').exists() and os.replace(T/f'{i}.png',f'{os.environ.get("OUT","/tmp")}/gnome{i}.png')
-fails and os.replace(T/'log','/tmp/gnome.log'); print('ALL PASSED' if not fails else f'{fails} FAILED'); sys.exit(bool(fails))
+fails and os.replace(T/'log','/tmp/o/gnome.log'); print('ALL PASSED' if not fails else f'{fails} FAILED'); sys.exit(bool(fails))
