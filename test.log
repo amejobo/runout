@@ -1,0 +1,84 @@
+page loaded on Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148
+ok   songs found
+ok   asks for a language the first time
+SHOT language
+ok   installs Japanese
+SHOT japanese
+ok   and back to English
+SHOT home
+ok   MP3 tags
+ok   M4A tags
+ok   FLAC tags
+ok   genres
+ok   explicit and clean labels
+ok   untagged file
+ok   one album
+ok   cover in Album/1 First.mp3
+ok   cover in Album/2 Second.m4a
+ok   cover in Album/3 Third.flac
+ok   no cover
+SHOT shelf
+     warmed up after 4 events
+ok   plays
+ok   keeps time
+ok   length known
+     seeking took 4950 ms
+ok   play counted
+ok   next song by itself
+     [["open",0,384969,0],["session",0,384969,0],["started",0,384990,0],["ready",0,385040,27],["end, next booked",0,393875,0],["begin",1,393875,51]]
+ok   without a gap
+ok   from its start
+ok   pauses
+ok   goes on
+ok   FLAC plays
+ok   back
+ok   crossfade starts early
+     [["open",1,396569,0],["session",1,396569,0],["started",1,396611,0],["ready",1,396645,10],["blend",2,399034,0]]
+ok   and carries on
+ok   Automix goes by the plan
+ok   and changes the tempo
+     [["open",1,402581,0],["session",1,402581,0],["started",1,402626,0],["ready",1,402659,0],["blend",2,407674,800]]
+SHOT player
+ok   cassette
+SHOT tape
+ok   lyrics from the .lrc
+SHOT lyrics
+     [["The city fell asleep and I keep thinking of you","Tell me if you're coming back tonight"],4069]
+ok   translates lyrics from Spanish
+SHOT translated
+ok   not from anywhere else
+ok   saves a picture
+ok   messages
+ok   saved to the folder
+ok   sound can be read
+ok   finds a song online
+ok   finds a photo, and shows it before it is kept
+ok   keeps it with the music
+ok   but not one that was never found
+ok   reaches LRCLIB
+ok   nowhere else
+ok   keeps lyrics
+ok   loops a section
+ok   and goes on afterward
+ok   faster
+ok   and the clock agrees
+SHOT speed
+ok   and back to normal
+ok   the visualizer reads the song
+SHOT visualizer
+SHOT looks
+ok   easier reading
+SHOT reading
+ok   can ask about new versions
+SHOT light
+ok   a light theme
+SHOT cover-theme
+ok   and one from a cover
+SHOT find
+SHOT vinyl
+SHOT record
+SHOT settings
+ok   long press opens the menu
+SHOT menu
+ALL PASSED
+DONE
