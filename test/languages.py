@@ -30,6 +30,7 @@ def route(r):
   if u.path=='/net':
     asked.append(q)
     if not net[0]: return r.fulfill(body='0\n')
+    if '/languages/' not in q: return r.fulfill(body='404\n') # asking about new versions
     f=q.split('/languages/')[1]; d=IDX if f=='index.json' else PACK.get(f[:-5]); return r.fulfill(body='200\n'+json.dumps(d) if d else '404\n',content_type='text/plain; charset=utf-8')
   if u.path=='/big':
     asked.append(q); b=FILES.get(q.split('mozilla.net/')[1]); return r.fulfill(status=200 if net[0] and b else 404,body=(b'z'*len(b) if hurt[0] else b) if net[0] and b else b'')
