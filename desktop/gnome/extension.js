@@ -15,6 +15,7 @@ export default class RunoutExtension extends Extension {
         this._keep = GLib.build_filenamev([GLib.get_user_data_dir(), 'crate', 'topbar.json']);
         this._lyrics = !!this._read(this._keep)?.lyrics;
         this._tries = 0;
+        this._raised = new WeakSet();
 
         this._button = new PanelMenu.Button(0.5, 'Runout', true); // no menu of its own: a click plays or pauses
         const box = new St.BoxLayout({style_class: 'panel-status-menu-box'});
@@ -79,11 +80,33 @@ export default class RunoutExtension extends Extension {
             return Clutter.EVENT_STOP;
         });
 
+        // The mini player is Runout's own window with this name: keep it above the others while it's small.
+        const watch = w => w.connectObject('notify::title', () => this._above(w), this);
+        global.display.connectObject('window-created', (_d, w) => { watch(w); this._above(w); }, this);
+        for (const a of global.get_window_actors()) {
+            watch(a.meta_window);
+            this._above(a.meta_window);
+        }
+
         Main.panel.addToStatusArea(this.uuid, this._button, -1, 'left');
         this._listen();
     }
 
+    _above(w) {
+        const on = w.get_title() === 'Runout mini player';
+        if (on && !w.is_above()) {
+            this._raised.add(w);
+            w.make_above();
+        } else if (!on && this._raised.delete(w)) {
+            w.unmake_above();
+        }
+    }
+
     disable() {
+        global.display.disconnectObject(this);
+        for (const a of global.get_window_actors())
+            a.meta_window.disconnectObject(this);
+        this._raised = null;
         this._stop();
         this._menu?.destroy();
         this._button?.destroy();

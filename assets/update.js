@@ -1,6 +1,6 @@
 /* New versions of Runout: looks at its releases on GitHub once a day, unless that's turned off, and installs one when asked. */
 const UPDATE = (() => {
-  let VERSION = '3.0.1', busy = null, checking = false;
+  let VERSION = '3.2', busy = null, checking = false;
   const PAGE = window.RELEASE_AT || 'https://api.github.com/repos/amejobo/runout/releases/latest', FILE = window.IOS ? '' : !window.DESKTOP ? 'Runout.apk' : DESKTOP.win ? 'Runout-Setup.exe' : DESKTOP.mac ? 'runout-mac.zip' : 'runout-linux.zip';
   const S = { auto: true, t: 0, ...local.get('update', {}) }, keep = () => local.set('update', S);
   const newer = (a, b) => { const [x, y] = [a, b].map(v => v.split('.').map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };

@@ -8,6 +8,8 @@
 @property (strong) WKWebView *web;
 @property (strong) NSURL *home;
 @property (assign) int tries;
+@property (assign) BOOL mini;
+@property (assign) NSRect full;
 @end
 
 @implementation Runout
@@ -22,6 +24,8 @@
     WKWebViewConfiguration *conf = [[WKWebViewConfiguration alloc] init];
     conf.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone; // the next song starts by itself
     [conf.userContentController addScriptMessageHandler:self name:@"tint"];
+    [conf.userContentController addScriptMessageHandler:self name:@"mini"];
+    if (@available(macOS 12.3, *)) conf.preferences.elementFullscreenEnabled = YES; // the visualizer can fill the screen
     self.web = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 1240, 800) configuration:conf];
     self.web.navigationDelegate = self;
     self.web.UIDelegate = self;
@@ -52,8 +56,34 @@
 
 - (void)userContentController:(WKUserContentController *)u didReceiveScriptMessage:(WKScriptMessage *)m {
     if (![m.body isKindOfClass:[NSString class]] || ![m.frameInfo.request.URL.host isEqualToString:self.home.host]) return;
+    if ([m.name isEqualToString:@"mini"]) { [self shrink:[m.body isEqualToString:@"1"]]; return; }
     [self tint:m.body];
     [NSUserDefaults.standardUserDefaults setObject:m.body forKey:@"tint"];
+}
+
+// The mini player is this same window, made small and kept above the others. It remembers its own place.
+- (void)shrink:(BOOL)on {
+    if (on == self.mini) return;
+    NSWindow *w = self.window;
+    if (w.styleMask & NSWindowStyleMaskFullScreen) return;
+    self.mini = on;
+    if (on) {
+        self.full = w.frame;
+        [w setFrameAutosaveName:@""];
+        w.contentMinSize = NSMakeSize(280, 96);
+        NSRect r = NSMakeRect(NSMaxX(w.screen.visibleFrame) - 400, NSMinY(w.screen.visibleFrame) + 20, 380, 150);
+        [w setFrame:r display:YES animate:YES];
+        [w setFrameAutosaveName:@"Mini"];
+        w.level = NSFloatingWindowLevel;
+        w.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary;
+    } else {
+        [w setFrameAutosaveName:@""];
+        w.level = NSNormalWindowLevel;
+        w.collectionBehavior = NSWindowCollectionBehaviorDefault;
+        w.contentMinSize = NSMakeSize(620, 460);
+        [w setFrame:self.full display:YES animate:YES];
+        [w setFrameAutosaveName:@"Main"];
+    }
 }
 
 - (void)tint:(NSString *)s {

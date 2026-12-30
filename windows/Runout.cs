@@ -63,7 +63,8 @@ class Player : Form {
     string home;
     int port, tries;
     bool leaving, told, playing;
-    FormWindowState before = FormWindowState.Normal;
+    FormWindowState before = FormWindowState.Normal, was;
+    bool mini; Rectangle full, small; Size least;
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr w, int what, ref int value, int size);
 
@@ -175,11 +176,28 @@ class Player : Form {
         string said = a.WebMessageAsJson;
         if (said == "\"playing\"" || said == "\"quiet\"") { playing = said == "\"playing\""; return; }
         if (said.StartsWith("\"tint:")) { string t = said.Substring(6).TrimEnd('"'); if (Tint(t)) try { File.WriteAllText(Path.Combine(data, "tint.txt"), t); } catch (Exception) { } return; }
+        if (said == "\"mini:1\"" || said == "\"mini:0\"") { bool on = said == "\"mini:1\""; BeginInvoke((MethodInvoker)delegate { Shrink(on); }); return; }
         if (said != "\"pick\"") return;
         BeginInvoke((MethodInvoker)delegate {  // not inside the web view's own call, which a dialog would hold up
             string got = Folders.Pick(Handle);
             web.CoreWebView2.PostWebMessageAsJson("{\"picked\":" + (got == null ? "null" : Quote(got)) + "}");
         });
+    }
+
+    // The mini player is this same window, made small and kept above the others.
+    void Shrink(bool on) {
+        if (on == mini) return;
+        if (on) {
+            was = WindowState; full = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds; least = MinimumSize;
+            WindowState = FormWindowState.Normal;
+            float k = DeviceDpi / 96f; Rectangle room = Screen.FromControl(this).WorkingArea;
+            MinimumSize = new Size((int)(300 * k), (int)(130 * k));
+            if (small.IsEmpty) { Size s = new Size((int)(400 * k), (int)(172 * k)); small = new Rectangle(room.Right - s.Width - 16, room.Bottom - s.Height - 16, s.Width, s.Height); }
+            Bounds = small; MaximizeBox = false; TopMost = true; mini = true;
+        } else {
+            small = Bounds; mini = false; TopMost = false; MaximizeBox = true;
+            Bounds = full; MinimumSize = least; WindowState = was == FormWindowState.Minimized ? FormWindowState.Normal : was;
+        }
     }
 
     static string Quote(string s) {
@@ -272,10 +290,11 @@ class Player : Form {
     // ---- the window comes back where it was
 
     void Remember() {
-        Rectangle r = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+        Rectangle r = mini ? full : WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+        bool most = (mini ? was : WindowState) == FormWindowState.Maximized;
         try {
             Directory.CreateDirectory(data);
-            File.WriteAllText(Path.Combine(data, "place.txt"), string.Join(" ", new object[] { r.X, r.Y, r.Width, r.Height, WindowState == FormWindowState.Maximized ? 1 : 0 }));
+            File.WriteAllText(Path.Combine(data, "place.txt"), string.Join(" ", new object[] { r.X, r.Y, r.Width, r.Height, most ? 1 : 0 }));
         } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 

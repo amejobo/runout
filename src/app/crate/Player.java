@@ -96,6 +96,8 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         even = Store.prefs(this).getBoolean("even", false);
         auto = Store.prefs(this).getBoolean("auto", false);
         longest = Store.prefs(this).getInt("long", Integer.MAX_VALUE);
+        sound = audio.generateAudioSessionId();
+        try { tone(new JSONObject(Store.prefs(this).getString("tone", "{}"))); } catch (Exception e) { /* as songs are */ }
         restore();
         self = this;
         List<Task> t = new ArrayList<Task>(waiting);
@@ -106,7 +108,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
 
     @Override public int onStartCommand(Intent i, int f, int id) {
         String a = i == null ? null : i.getAction();
-        if ("toggle".equals(a)) toggle(); else if ("next".equals(a)) skip(1); else if ("prev".equals(a)) back();
+        if (a != null && a.startsWith("ring")) ring(a, i.getLongExtra("id", 0)); else if ("toggle".equals(a)) toggle(); else if ("next".equals(a)) skip(1); else if ("prev".equals(a)) back();
         return START_NOT_STICKY;
     }
 
@@ -118,7 +120,9 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         main.removeCallbacks(tick); main.removeCallbacks(idle); main.removeCallbacks(ramp); main.removeCallbacks(begin); main.removeCallbacks(settle);
         unregisterReceiver(noisy);
         audio.abandonAudioFocus(this);
-        drop();
+        if (ringing != null) { ringing = null; Alarm.hide(this); }
+        hush(); drop();
+        if (bands != null) bands.release();
         awake.release();
         session.release();
         io.shutdown();
@@ -151,10 +155,10 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         if (ready && next != null && nextReady && !chained && !fading) {
             JSONObject m = plan();
             if (m != null && pos() < m.optInt("at") + 400) {
-                int wait = m.optInt("at") - pos();
+                int wait = (int) ((m.optInt("at") - pos()) / pace);
                 if (wait <= 320 && !due) { due = true; main.postDelayed(begin, Math.max(0, wait)); }
             } else {
-                int d = cur.getDuration(), left = d - pos(), f = Math.min(auto ? 5000 : fade, Math.min(d, next.getDuration()) / 3);
+                int d = cur.getDuration(), left = (int) ((d - pos()) / pace), f = Math.min(auto ? 5000 : fade, (int) (Math.min(d, next.getDuration()) / 3 / pace));
                 if (left > 0 && left <= f) blend(left, null);
             }
         }
@@ -170,7 +174,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         int left = 250;
         if (wantPlay && ready) {
             int d = cur.getDuration(), end = d > 0 ? Math.min(loopB, d - 200) : loopB, p = pos();
-            if (p >= end) { cur.seekTo(loopA); push(); } else left = Math.min(250, Math.max(8, end - p));
+            if (p >= end) { cur.seekTo(loopA); push(); } else left = (int) Math.min(250, Math.max(8, (end - p) / pace));
         }
         main.postDelayed(this, left);
     }};
@@ -203,7 +207,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
     private final Runnable begin = new Runnable() { @Override public void run() {
         due = false;
         JSONObject m = plan();
-        if (wantPlay && ready && !fading && next != null && nextReady && m != null) blend(m.optInt("len", 5000), m);
+        if (wantPlay && ready && !fading && next != null && nextReady && m != null) blend((int) (m.optInt("len", 5000) / pace), m);
     }};
 
     /** After a mix, brings the new song back to its own tempo over 8 seconds. */
@@ -216,16 +220,50 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         main.postDelayed(this, 400);
     }};
 
-    /** Changes tempo without changing pitch. */
-    private static void speed(MediaPlayer m, double r) {
+    // Speed, pitch and the equalizer. At pace 1 with no pitch and no equalizer, songs are played untouched.
+    private double pace = 1, pitch = 1; private int sound; private android.media.audiofx.Equalizer bands;
+    private boolean plain() { return pace == 1 && pitch == 1; }
+
+    private void tone(JSONObject o) {
+        boolean was = plain(); double p = pace, k = pitch;
+        pace = Math.max(.25, Math.min(3, o.optDouble("speed", 1)));
+        pitch = o.optBoolean("link") ? pace : Math.pow(2, o.optDouble("pitch", 0) / 12);
+        equalize(o.optJSONArray("eq"));
+        if (p == pace && k == pitch) return;
+        if (fading) endFade();
+        main.removeCallbacks(settle); main.removeCallbacks(begin); due = false; mix = null;
+        if (cur != null && ready && wantPlay) speed(cur, 1); else retune = true;
+        if (was != plain()) armNext(); // a song can only be joined to the next without a gap at its own speed
+    }
+    private boolean retune;
+
+    private static final int[] HZ = { 60, 230, 910, 3600, 14000 };
+    private void equalize(JSONArray g) {
+        try {
+            if (g == null) { if (bands != null) { bands.release(); bands = null; } return; }
+            if (bands == null) { bands = new android.media.audiofx.Equalizer(0, sound); bands.setEnabled(true); }
+            short[] lim = bands.getBandLevelRange();
+            for (short b = 0; b < bands.getNumberOfBands(); b++) { // phones differ in their bands, so find each one's place among ours
+                double f = bands.getCenterFreq(b) / 1000.0; int i = 0; while (i < 3 && f > HZ[i + 1]) i++;
+                double t = Math.max(0, Math.min(1, Math.log(f / HZ[i]) / Math.log((double) HZ[i + 1] / HZ[i]))), v = (g.optDouble(i) * (1 - t) + g.optDouble(i + 1) * t) * 100;
+                bands.setBandLevel(b, (short) Math.max(lim[0], Math.min(lim[1], v)));
+            }
+        } catch (RuntimeException e) { android.util.Log.w("Runout", "equalizer", e); if (bands != null) { bands.release(); bands = null; } Main.js("TONE.flat()"); }
+    }
+
+    /** Starts a player, at the chosen speed and pitch. */
+    private void go(MediaPlayer m) { m.start(); if (!plain() || retune) { speed(m, 1); if (m == cur) retune = false; } }
+
+    /** Changes tempo without changing pitch, on top of the speed and pitch someone chose. */
+    private void speed(MediaPlayer m, double r) {
         if (m == null) return;
-        try { m.setPlaybackParams(new android.media.PlaybackParams().setSpeed((float) r).setPitch(1f)); }
+        try { m.setPlaybackParams(new android.media.PlaybackParams().setSpeed((float) (r * pace)).setPitch((float) pitch)); }
         catch (RuntimeException e) { android.util.Log.w("Runout", "speed", e); } // this song just plays at its own tempo
     }
 
     private static void volume(MediaPlayer m, float v) { try { m.setVolume(v, v); } catch (RuntimeException e) { /* just ended */ } }
 
-    private float gain(int i) { return even ? (float) Math.min(1, item(i).optDouble("g", 1)) : 1f; }
+    private float gain(int i) { return (even ? (float) Math.min(1, item(i).optDouble("g", 1)) : 1f) * rise; }
 
     /** Whether song n should blend into song i, rather than follow it exactly. */
     private boolean blends(int i, int n) {
@@ -243,7 +281,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         cur = next; index = nextIndex; next = null; nextReady = false;
         counted = false; ready = true; resumeAt = 0;
         fading = true; fadeLen = Math.max(1, len); fadeAt = android.os.SystemClock.uptimeMillis();
-        volume(cur, 0); cur.start();
+        volume(cur, 0); go(cur);
         if (m != null && m.optDouble("rate", 1) != 1) speed(cur, m.optDouble("rate", 1));
         main.post(ramp);
         armNext(); loadArt(); remember(); show(); handOff();
@@ -270,6 +308,68 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         } catch (Exception e) { android.util.Log.w("Runout", "hand-off", e); }
     }
 
+    // ---- the alarm clock
+
+    private JSONObject ringing; private float rise = 1; private long riseAt; private MediaPlayer bell;
+
+    /** What's ringing, for the page: "" when nothing is. */
+    static String rings() { Player p = self; JSONObject a = p == null ? null : p.ringing; return a == null ? "" : a.toString(); }
+
+    private void ring(String how, long id) {
+        if (!how.equals("ring")) { settleAlarm(how.substring(5)); return; }
+        startForeground(1, notification(item(index), null)); foreground = true; // Android gives us five seconds to do this
+        JSONObject a = Alarm.take(this, id); JSONArray q = a.optJSONArray("q");
+        a.remove("q");
+        if (fading) endFade();
+        hush(); drop(); wantPlay = false; ringing = a; failures = 0; sleepAt = System.currentTimeMillis() + 30 * 60000L; // nobody there: stop after half an hour
+        if (a.optBoolean("mix") && q != null) { // in a new order every morning
+            List<Object> l = new ArrayList<Object>(); for (int i = 0; i < q.length(); i++) l.add(q.opt(i));
+            java.util.Collections.shuffle(l); q = new JSONArray(l);
+        }
+        main.removeCallbacks(rising); rise = 1;
+        if (a.optBoolean("rise")) { rise = .05f; riseAt = android.os.SystemClock.uptimeMillis(); main.post(rising); }
+        if (q == null || q.length() == 0) bell();
+        else { queue = q; repeat = ALL; loopB = 0; start(0, 0, true); saveQueue(); if (!wantPlay) bell(); }
+        Alarm.show(this, item(index).optString("t"));
+        Main.js("app.alarm()");
+    }
+
+    private final Runnable rising = new Runnable() { @Override public void run() {
+        double t = Math.min(1, (android.os.SystemClock.uptimeMillis() - riseAt) / 30000.0);
+        rise = (float) (.05 + .95 * Math.pow(t, 1.6));
+        if (cur != null && !fading) volume(cur, gain(index));
+        if (bell != null) volume(bell, rise);
+        if (t < 1) main.postDelayed(this, 250);
+    }};
+
+    /** None of the songs could be played: the phone's own alarm sound, so it always wakes someone. */
+    private void bell() {
+        hush();
+        try {
+            bell = new MediaPlayer();
+            bell.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+            android.net.Uri u = android.media.RingtoneManager.getActualDefaultRingtoneUri(this, android.media.RingtoneManager.TYPE_ALARM);
+            bell.setDataSource(this, u != null ? u : android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI);
+            bell.setLooping(true); bell.prepare(); volume(bell, rise); bell.start();
+        } catch (Exception e) { android.util.Log.e("Runout", "bell", e); hush(); }
+        wantPlay = true; show(); main.removeCallbacks(tick); main.postDelayed(tick, 200); // so it stops by itself in the end, and the pause buttons work
+    }
+
+    private void hush() { if (bell != null) { bell.release(); bell = null; wantPlay = false; } }
+    private void quiet() { hush(); main.removeCallbacks(rising); rise = 1; if (ringing != null) { ringing = null; sleepAt = 0; Alarm.hide(this); Main.js("app.alarm()"); } }
+
+    /** stop, snooze or keep */
+    void settleAlarm(String how) {
+        JSONObject a = ringing;
+        if (a == null) { Alarm.hide(this); if (!wantPlay) stopForeground(true); return; }
+        if (how.equals("snooze")) Alarm.snooze(this, a.optLong("id"));
+        boolean bells = bell != null;
+        if (how.equals("keep") && !bells) { ringing = null; sleepAt = 0; Alarm.hide(this); rise = 1; main.removeCallbacks(rising); if (cur != null && !fading) volume(cur, gain(index)); Main.js("app.alarm()"); push(); return; }
+        sleepAt = 0;
+        if (bells) { quiet(); wantPlay = false; show(); } else pause();
+        main.removeCallbacks(rising); rise = 1;
+    }
+
     // ---- commands from the page
 
     void command(String cmd, String arg) {
@@ -277,7 +377,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
             if (cmd.equals("play") || cmd.equals("queue")) {
                 JSONObject o = new JSONObject(arg);
                 queue = o.getJSONArray("q");
-                if (cmd.equals("play")) { failures = 0; start(o.getInt("i"), o.optInt("at"), true); }
+                if (cmd.equals("play")) { quiet(); failures = 0; start(o.getInt("i"), o.optInt("at"), true); }
                 else { index = o.getInt("i"); if (index < 0 || queue.length() == 0) clear(); else { armNext(); push(); } }
                 saveQueue();
             }
@@ -293,6 +393,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
                 if (fading && loopB > 0) endFade();
                 armNext(); main.removeCallbacks(around); if (loopB > 0) main.post(around);
             }
+            else if (cmd.equals("tone")) { Store.prefs(this).edit().putString("tone", arg).apply(); tone(new JSONObject(arg)); push(); }
             else if (cmd.equals("repeat")) { repeat = Integer.parseInt(arg); armNext(); remember(); push(); }
             else if (cmd.equals("set")) {
                 JSONObject o = new JSONObject(arg);
@@ -326,7 +427,8 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
 
     private MediaPlayer make(int i) throws Exception {
         MediaPlayer m = new MediaPlayer();
-        m.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+        m.setAudioSessionId(sound); // one for all, so the equalizer covers each song as it comes
+        m.setAudioAttributes(new AudioAttributes.Builder().setUsage(ringing != null ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
         try { m.setDataSource(this, ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, item(i).optLong("i"))); }
         catch (Exception e) { m.release(); throw e; }
         volume(m, gain(i));
@@ -345,7 +447,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
                 if (x != cur) return;
                 ready = true;
                 if (resumeAt > 0) x.seekTo(resumeAt);
-                if (wantPlay) { x.start(); failures = 0; }
+                if (wantPlay) { go(x); failures = 0; }
                 armNext(); show();
             }});
             listen(m);
@@ -368,6 +470,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         drop(); wantPlay = false;
         Main.js("app.failed(" + JSONObject.quote(name) + ")");
         if (was && ++failures < 5 && index + 1 < queue.length()) start(index + 1, 0, true);
+        else if (was && ringing != null) bell();
         else show();
     }
 
@@ -384,6 +487,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
                 if (x != next || cur == null) return;
                 nextReady = true;
                 if (blends(index, nextIndex)) { seekNext(); return; } // started by tick, a few seconds early
+                if (!plain()) return; // ended starts it instead
                 try { cur.setNextMediaPlayer(x); chained = true; } catch (RuntimeException e) { dropNext(); }
             }});
             listen(m);
@@ -405,7 +509,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
             cur = next; index = nextIndex; next = null; nextReady = false; chained = false;
             done.release();
             counted = false; ready = true; resumeAt = 0;
-            if (!started) { cur.seekTo(0); cur.start(); }
+            if (!started) { cur.seekTo(0); go(cur); }
             armNext(); loadArt(); remember(); show(); handOff();
             return;
         }
@@ -420,7 +524,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         if (queue.length() == 0 || !focus()) return;
         if (cur == null) { start(Math.max(0, index), resumeAt, true); return; }
         wantPlay = true;
-        if (ready) cur.start();
+        if (ready) go(cur);
         show();
     }
 
@@ -428,6 +532,8 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         resumeOnFocus = false;
         if (!wantPlay) return;
         wantPlay = false;
+        if (ringing != null) { ringing = null; Alarm.hide(this); Main.js("app.alarm()"); }
+        hush();
         main.removeCallbacks(begin); due = false;
         if (fading) endFade();
         if (mix != null) { main.removeCallbacks(settle); mix = null; speed(cur, 1); }
@@ -543,7 +649,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP
                 | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
-            .setState(wantPlay ? (ready ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_BUFFERING) : PlaybackState.STATE_PAUSED, p, wantPlay && ready ? 1f : 0f)
+            .setState(wantPlay ? (ready ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_BUFFERING) : PlaybackState.STATE_PAUSED, p, wantPlay && ready ? (float) pace : 0f)
             .build());
         main.removeCallbacks(idle);
         if (wantPlay) {

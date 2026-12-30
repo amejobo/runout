@@ -68,3 +68,11 @@ button,label{cursor:pointer}button[disabled]{cursor:default}
 #sheet[data-kind=theme]{width:520px}.thp{height:104px}
 .big body{grid-template-columns:calc(250px*var(--fh)) minmax(0,1fr)}@media (max-width:820px){.big body{grid-template-columns:76px minmax(0,1fr)}}.big #sheet{width:min(92vw,calc(440px*var(--fh)))}.row .col{height:auto}
 .sk2 .lchip{background:var(--lift);min-height:22px;padding:0 8px;color:var(--ink)}#sheet[data-kind=smart]{width:560px}#sheet[data-kind=loop],#sheet[data-kind=reading]{width:460px}#sheet .sm .btn:hover{filter:brightness(1.07)}
+#sheet[data-kind=looks]{width:640px}#sheet[data-kind=looks] .cvs{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:18px}.cvt>button:first-child:hover .lkp{filter:brightness(1.1)}
+.lyart .vzb{margin:-8px auto 18px;width:min(100%,58vh)}
+/* the mini player: a strip, or a picture with everything under it when the window is tall */
+.minip #side,.minip #view,.minip #dock,.minip #party,.minip #nb{display:none}.minip body{display:block}
+#mp{position:fixed;inset:0;display:flex;background:linear-gradient(100deg,var(--c),var(--pl,#0d1d21) 130%);color:#fff;--ink:#fff;--mute:#ffffffc8;--card:#ffffff26}.mpa{flex:none;height:100%;aspect-ratio:1;padding:10px;display:grid;place-items:center}.mpa>*{width:100%}.mpa>.cv{border-radius:4px}
+.mpr{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 10px 12px 4px}.mpt{display:flex;align-items:center;gap:4px}.mpt>div{flex:1;min-width:0}.mpt b,.mpt span{display:block}.mpt b{font-size:15px}.mpt span{font-size:13px;color:#ffffffc8}.mpc{display:flex;align-items:center;gap:4px}.mpc .pp{width:38px;height:38px;border-radius:50%;background:#fff;color:#12262b;display:grid;place-items:center;margin:0 4px}.mpc svg,.mpt .ib svg{width:20px;height:20px}#mp .ib{width:36px;height:36px}#mp .liked{color:#ff9a8c}#mp canvas.vz{height:26px}
+.mpb{position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff30}.mpb i{display:block;height:100%;background:#fff;transform-origin:0 0;transform:scaleX(0)}.minip #toast{bottom:14px}
+@media (max-aspect-ratio:5/4){#mp{flex-direction:column;align-items:center;justify-content:center}.mpa{height:auto;width:min(100%,calc(100vh - 124px))}.mpr{flex:none;width:100%;padding:2px 14px 16px;gap:6px}.mpc{justify-content:center}}

@@ -53,6 +53,8 @@ class Runout(Gtk.Application):
         ucm = self.web.get_user_content_manager()
         ucm.connect("script-message-received::tint", self.themed)
         ucm.register_script_message_handler("tint", None)
+        ucm.connect("script-message-received::mini", self.shrink)
+        ucm.register_script_message_handler("mini", None)
         self.web.connect("decide-policy", self.only_ours)
         self.web.connect("load-failed", self.retry)
         self.web.connect("web-process-terminated", lambda *_: self.web.load_uri(self.home))
@@ -83,6 +85,31 @@ class Runout(Gtk.Application):
                     f.write(s)
             except OSError:
                 pass
+
+    small = None
+
+    def shrink(self, _ucm, said):
+        """The mini player is this same window, made small. Its name tells GNOME's extension, or your own window rules, to keep it on top."""
+        want, w = said.to_string() == "1", self.window
+        if want == bool(self.small):
+            return
+        if want:
+            self.small = (w.get_width(), w.get_height(), w.is_maximized())
+            w.unmaximize()
+            w.set_size_request(280, 104)
+            w.set_default_size(*self.mini)
+            w.set_title("Runout mini player")
+        else:
+            self.mini = (max(280, w.get_width()), max(104, w.get_height()))
+            wide, tall, most = self.small
+            self.small = None
+            w.set_title("Runout")
+            w.set_size_request(620, 440)
+            w.set_default_size(max(620, wide), max(440, tall))
+            if most:
+                w.maximize()
+
+    mini = (380, 132)
 
     def only_ours(self, _web, decision, kind):
         if kind == WebKit.PolicyDecisionType.RESPONSE:

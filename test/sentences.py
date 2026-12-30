@@ -15,5 +15,5 @@ for f in (*(R/'assets').glob('*.js'),R/'assets/index.html',*(R/'desktop').glob('
   for t in re.split(r'''[<>`"]|'(?=[\s,)\]:;}+])|(?<=[\s(,\[:+?])\'''',s):
     for u in re.split(r'(?<=[.?!])\s+',t.strip()):
       u=html.unescape(u).strip()
-      if re.match(r"^[A-Z][a-z’']*( [\w{}’',:%-]+)+[.?!…]?$",u) and flat(u) not in KN|FINE: out.add(f.name+': '+u)
+      if re.match(r"^[A-Z][a-z’']*( [\w{}’',:%-]+)+[.?!…]?$",u) and flat(u) not in KN|FINE and flat(re.sub(r'\d+(?:[.,:]\d+)*','{}',u)) not in KN: out.add(f.name+': '+u)
 print('\n'.join(sorted(out)) or 'ALL PASSED'); sys.exit(bool(out))

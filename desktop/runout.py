@@ -25,7 +25,7 @@ import update  # noqa: E402
 import bar  # noqa: E402
 import topbar  # noqa: E402
 
-VERSION = "3.0.1"
+VERSION = "3.2"
 MAC = sys.platform == "darwin"
 WIN = sys.platform == "win32"
 HOME = Path.home()

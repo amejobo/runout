@@ -20,6 +20,7 @@ enum { NONE, ALL, ONE };
     // Automix: the page works out where and how to mix; "m" on a queue entry is its plan for the entry after it.
     BOOL automix, due, nudged; long long longest; Dict *mix; double ease, synced;
     NSString *artName; MPMediaItemArtwork *art;
+    double pace; // the speed someone chose; 1 leaves songs as they are
     long long loopId, loopA, loopB; // one part of a song, over and over
 }
 
@@ -41,6 +42,7 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     [p registerDefaults:@{ @"seam": @YES, @"index": @-1, @"long": @(LLONG_MAX) }];
     fade = (int)[p integerForKey:@"fade"]; seam = [p boolForKey:@"seam"]; even = [p boolForKey:@"even"]; automix = [p boolForKey:@"auto"];
     longest = [[p objectForKey:@"long"] longLongValue];
+    pace = [p doubleForKey:@"pace"]; if (pace < .5 || pace > 2) pace = 1;
     queue = [NSMutableArray array]; nextIndex = -1;
     id q = [Store parse:[NSData dataWithContentsOfFile:[self queueFile]]];
     if ([q isKindOfClass:[NSArray class]]) for (Dict *o in q) [queue addObject:[o mutableCopy]];
@@ -89,12 +91,12 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     if (cur && next && !chained && !fading) {
         Dict *m = [self plan];
         if (m && p < [m[@"at"] longLongValue] + 400) {
-            double wait = [m[@"at"] doubleValue] - p;
+            double wait = ([m[@"at"] doubleValue] - p) / pace;
             if (wait <= 320 && !due) { due = YES; [self later:@selector(begin) ms:MAX(0, wait)]; }
         } else if ([self blends:index into:nextIndex]) {
-            long long left = d - p, f = MIN(automix ? 5000 : fade, MIN(d, [self length:next]) / 3);
+            long long left = (d - p) / pace, f = MIN(automix ? 5000 : fade, MIN(d, [self length:next]) / 3 / pace);
             if (left > 0 && left <= f) [self blend:(int)left plan:nil];
-        } else if (d - p < 4000) [self chain];
+        } else if (d - p < 4000 * pace) [self chain];
     }
     [self later:@selector(tick) ms:fade > 0 || automix ? 200 : 500];
 }
@@ -116,7 +118,7 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     double left = 250;
     if (wantPlay && cur) {
         long long end = MIN(loopB, [self length:cur] - 150), p = [self pos];
-        if (p >= end) { cur.currentTime = loopA / 1000.0; [self show]; } else left = MIN(250, MAX(8, end - p));
+        if (p >= end) { cur.currentTime = loopA / 1000.0; [self show]; } else left = MIN(250, MAX(8, (end - p) / pace));
     }
     [self later:@selector(around) ms:left];
 }
@@ -147,7 +149,7 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
 - (void)begin {
     due = NO;
     Dict *m = [self plan];
-    if (wantPlay && cur && !fading && next && m) [self blend:m[@"len"] ? [m[@"len"] intValue] : 5000 plan:m];
+    if (wantPlay && cur && !fading && next && m) [self blend:(m[@"len"] ? [m[@"len"] intValue] : 5000) / pace plan:m];
 }
 
 /** After a mix, brings the new song back to its own tempo over 8 seconds. */
@@ -161,7 +163,7 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
 }
 
 /** Changes tempo without changing pitch. */
-- (void)speed:(double)r { if (cur.enableRate) cur.rate = (float)r; }
+- (void)speed:(double)r { if (cur.enableRate) cur.rate = (float)(r * pace); }
 
 - (float)gain:(NSInteger)i { NSNumber *g = [self item:i][@"g"]; return even && g ? MIN(1, g.floatValue) : 1; }
 
@@ -232,6 +234,16 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
         if (fading && loopB > 0) [self endFade];
         [self unchain]; [self armNext]; [self around];
     }
+    else if ([cmd isEqualToString:@"tone"] && d) {
+        double was = pace; pace = o[@"speed"] ? MAX(.5, MIN(2, [o[@"speed"] doubleValue])) : 1;
+        [prefs() setDouble:pace forKey:@"pace"];
+        if (pace != was && cur) {
+            if (fading) [self endFade];
+            [self never:@selector(settle)]; [self never:@selector(begin)]; due = NO; mix = nil; [self unchain];
+            if (cur.enableRate) { [self speed:1]; [self armNext]; [self show]; }
+            else [self start:index at:[self pos] play:wantPlay]; // this one was opened without a speed control
+        }
+    }
     else if ([cmd isEqualToString:@"repeat"]) { repeat = arg.intValue; [self armNext]; [self remember]; [self push]; }
     else if ([cmd isEqualToString:@"set"] && d) {
         BOOL was = automix;
@@ -268,7 +280,8 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     AVAudioPlayer *p = [[AVAudioPlayer alloc] initWithContentsOfURL:[NSURL fileURLWithPath:path] error:&e];
     if (!p) { NSLog(@"Runout: can't play %@: %@", path.lastPathComponent, e); return nil; }
     p.delegate = self;
-    p.enableRate = automix; // has to be decided before it's prepared
+    p.enableRate = automix || pace != 1; // has to be decided before it's prepared
+    if (p.enableRate) p.rate = (float)pace;
     p.volume = [self gain:i];
     return [p prepareToPlay] ? p : nil;
 }
@@ -472,7 +485,7 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     i[MPMediaItemPropertyTitle] = o[@"t"]; i[MPMediaItemPropertyArtist] = o[@"a"]; i[MPMediaItemPropertyAlbumTitle] = o[@"l"];
     i[MPMediaItemPropertyPlaybackDuration] = @(cur ? cur.duration : [o[@"d"] doubleValue] / 1000);
     i[MPNowPlayingInfoPropertyElapsedPlaybackTime] = @([self pos] / 1000.0);
-    i[MPNowPlayingInfoPropertyPlaybackRate] = @(wantPlay ? 1.0 : 0.0);
+    i[MPNowPlayingInfoPropertyPlaybackRate] = @(wantPlay ? pace : 0.0);
     if (art && [artName isEqualToString:o[@"c"]]) i[MPMediaItemPropertyArtwork] = art;
     [MPNowPlayingInfoCenter defaultCenter].nowPlayingInfo = i;
     if (wantPlay) [self later:@selector(tick) ms:200];

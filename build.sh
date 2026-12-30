@@ -7,7 +7,7 @@ JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
 rm -rf out && mkdir -p out/gen out/cls
 aapt2 compile --dir res -o out/res.zip
 aapt2 link -o out/a.apk -I "$JAR" --manifest AndroidManifest.xml --java out/gen -A assets \
-  --min-sdk-version 26 --target-sdk-version 28 --version-code "${CODE:-25}" --version-name "${NAME:-3.0.1}" -0 woff2 out/res.zip
+  --min-sdk-version 26 --target-sdk-version 28 --version-code "${CODE:-26}" --version-name "${NAME:-3.2}" -0 woff2 out/res.zip
 javac -nowarn -Xlint:-options -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR" -d out/cls $(find src out/gen -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output=out/classes.dex out/cls
 (cd out && zip -q a.apk classes.dex)

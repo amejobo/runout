@@ -65,13 +65,20 @@ public class Main extends Activity {
         setContentView(w);
         web = mine = w;
         startService(new Intent(this, Player.class));
-        receive(getIntent());
+        receive(getIntent()); lit(getIntent());
         w.loadUrl("https://" + HOST + "/index.html");
     }
 
     private static volatile String incoming = "";
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); receive(i); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); receive(i); lit(i); }
+
+    /** While an alarm rings, its clock shows over the lock screen. It's all that can be reached from there. */
+    private void lit(Intent i) {
+        int f = 0x00080000 /* show when locked */ | 0x00200000 /* turn the screen on */ | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        if (i != null && "alarm".equals(i.getAction()) && !Player.rings().isEmpty()) { getWindow().addFlags(f); js("app.alarm()"); }
+        else getWindow().clearFlags(f);
+    }
 
     /** Text shared to Runout from another app: a friend's playlist, note or invitation. */
     private void receive(Intent i) {
@@ -249,6 +256,13 @@ public class Main extends Activity {
             new Thread(new Runnable() { @Override public void run() { Updater.fetch(Main.this, url, sha, size); } }).start(); // not on io: saving mustn't wait for a download
         }
         @JavascriptInterface public String musicFolder() { return Library.own(); }
+        @JavascriptInterface public String alarms() { return Alarm.all(Main.this); }
+        @JavascriptInterface public void setAlarms(final String json) { io.execute(new Runnable() { @Override public void run() { Alarm.set(Main.this, json); } }); }
+        @JavascriptInterface public String ringing() { return Player.rings(); }
+        @JavascriptInterface public void dark() { runOnUiThread(new Runnable() { @Override public void run() { lit(null); } }); }
+        @JavascriptInterface public void alarmDone(final String how) {
+            Player.run(Main.this, new Player.Task() { @Override public void run(Player p) { p.settleAlarm(how); } });
+        }
         @JavascriptInterface public String takeIncoming() { String t = incoming; incoming = ""; return t; }
         @JavascriptInterface public void widget(final String json) { io.execute(new Runnable() { @Override public void run() { NoteWidget.set(Main.this, json); } }); }
         @JavascriptInterface public String addCover(String b64) { return Store.addCover(Main.this, b64); }

@@ -2,7 +2,7 @@
 /* Showing what's playing on Discord. desktop/presence.py does the talking; this says what to show, and when it changes. */
 const DISCORD = (() => {
   let S = { on: false, cover: false, id: '', ...local.get('discord', {}) }, last = '', at = 0, st = {};
-  const song = () => { const s = cur(); if (!s || !P.playing) return null; const start = Date.now() - nowPos(), dur = P.dur || s.dur; return { key: s.key, title: s.title, artist: s.artist === 'Unknown artist' ? '' : s.artist, album: s.album || '', start: Math.round(start), end: Math.round(start + dur) }; };
+  const song = () => { const s = cur(); if (!s || !P.playing) return null; const start = Date.now() - nowPos() / P.rate, dur = (P.dur || s.dur) / P.rate; return { key: s.key, title: s.title, artist: s.artist === 'Unknown artist' ? '' : s.artist, album: s.album || '', start: Math.round(start), end: Math.round(start + dur) }; };
   const tell = (d = song()) => ask('/api/discord', { ...S, song: d }).catch(() => { last = ''; });
   function look() {
     if (!S.on || !booted) return; const d = song(), k = d ? d.key + (d.end - d.start) : '-';

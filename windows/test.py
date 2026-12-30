@@ -117,6 +117,13 @@ with sync_playwright() as pw:
   threading.Thread(target=discord,daemon=True).start(); ev(f'playSongs([{by("Third")}],0,null,false)'); pg.wait_for_function('P.playing&&nowPos()>300'); ev('settings()'); pg.locator('#dsc').scroll_into_view_if_needed(); pg.check('[data-dsc=on]'); pg.wait_for_timeout(300)
   if pg.locator('#dscid input').count(): pg.fill('#dscid input','123456789012345678'); pg.click('#dscid .btn')
   ok('shows the song on Discord',until(lambda:len(got)>1 and got[1]['args']['activity']['details'] in ('Third','3 Third'),25),got); shot('11-discord'); pg.uncheck('[data-dsc=on]'); ok('and leaves when turned off',until(lambda:'closed' in got,15),got[-1:]); ev('closeSheet()')
+  # the mini player: the same window, small and above the others
+  from ctypes import wintypes; u32=ctypes.windll.user32
+  def place(): r=wintypes.RECT(); h=windows()[0]; u32.GetWindowRect(h,ctypes.byref(r)); return r.right-r.left,r.bottom-r.top,bool(u32.GetWindowLongW(h,-20)&8)
+  ev(f'playSongs([{by("Third")}],0,null,false)'); pg.wait_for_function('P.playing&&nowPos()>300'); p0=place(); ev('ACT.mini(),0'); ok('the mini player is small and stays on top',until(lambda:place()[0]<700 and place()[1]<320 and place()[2],8),(p0,place())); pg.wait_for_timeout(700); shot('13-mini'); ok('and shows the song',ev("!!document.querySelector('#mp .mpt b')?.textContent.includes('Third')")); ev('ACT.mini(),0'); ok('and goes back',until(lambda:place()==p0,8),(p0,place()))
+  # speed, pitch and the equalizer
+  ev(f'playSongs([{by("Third")}],0,null,false)'); pg.wait_for_function('P.playing&&nowPos()>300'); ev("(TONE.state.pitch=4,TONE.state.eq=true,TONE.acts['tone-speed']({n:1.5}),0)"); pg.wait_for_timeout(1500); q=ev("(async()=>{const a=await Native.snapshot(),t=performance.now();await new Promise(r=>setTimeout(r,2000));const b=await Native.snapshot();return [(b.pos-a.pos)/(performance.now()-t),TONE.state.pitch,TONE.state.eq]})()"); ok('speed, pitch and equalizer',abs(q[0]-1.5)<.15 and q[1]==4 and q[2] is True,q); shot('14-tone'); ev("(TONE.acts['tone-reset'](),closeSheet(),0)")
+  ev("ACT['look-now'](),0"); pg.wait_for_timeout(600); shot('15-looks'); ev('closeSheet(),0')
   ev("ACT['theme-set']({k:'light'})"); shot('12-light'); ok('the title bar goes light too',until(lambda:(DATA/'tint.txt').read_text().endswith(':1'),8)); ev("(ACT['theme-set']({k:'runout'}),closeSheet())"); ok('and dark again',until(lambda:(DATA/'tint.txt').read_text()=='#0d1d21:0',8))
   # an instrumental, with the real download
   ev('INST.open([BYKEY.get("F/1 First.mp3")])'); pg.wait_for_selector('.ins input'); shot('8-instrumental'); pg.click('[data-act=inst-go]')

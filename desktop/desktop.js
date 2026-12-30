@@ -18,13 +18,14 @@
   const at = () => A.src ? (A.readyState ? A.currentTime * 1000 : resumeAt) : resumeAt;
   const state = () => ({ i, id: q[i]?.i || 0, playing: want, pos: at(), dur: A.src && isFinite(A.duration) ? A.duration * 1000 : 0, repeat, sleep: sleepAt });
   const gain = n => even ? Math.min(1, q[n]?.g ?? 1) : 1;
+  let tone = { speed: 1, pitch: 0, link: false, eq: null }, up = 1, rising = 0; // speed 1, pitch 0 and no equalizer is how songs are, and nothing is done to them
   let cx = null, spot = null, ear = null; const knobs = new Map(); // once 3D sound is on, volume is turned there and not on the player
-  const turn = (a, v) => { const k = knobs.get(a); if (k) k.setTargetAtTime(v, cx.currentTime, .012); else a.volume = v; };
+  const turn = (a, v) => { v *= up; const k = knobs.get(a); if (k) k.setTargetAtTime(v, cx.currentTime, .012); else a.volume = v; };
   const loud = () => { if (!blendAt) turn(A, vol * gain(i)); };
   // Crossfade: A becomes the song coming in; B is the one going out until the ramp ends.
   const blends = n => { const a = q[i], b = q[n]; return (fade > 0 || auto) && n >= 0 && n !== i && Math.max(a.d || 0, b.d || 0) <= long && !(seam && a.b && a.b === b.b && b.o === a.o + 1); };
   const planned = n => { const m = auto && q[i].m; return m && m.n === q[n].i ? m : null; };
-  const speed = (a, r) => { a.preservesPitch = a.webkitPreservesPitch = true; a.playbackRate = r; };
+  const speed = (a, r) => { a.preservesPitch = a.webkitPreservesPitch = !tone.link; a.defaultPlaybackRate = tone.speed; a.playbackRate = r * tone.speed; };
   function blend(n, ms, m) {
     const was = gain(i), out = A;
     [A, B] = [B, A]; i = n; counted = false; resumeAt = 0; armed = -1; turn(A, 0); if (!m) A.currentTime = 0;
@@ -51,11 +52,11 @@
     if (m && now < m.at + 400) {
       const left = m.at - now;
       if (left < 15000) { arm(); if (armed === n && B.readyState >= 1 && Math.abs(B.currentTime * 1000 - m.from) > 5 && !B.seeking) B.currentTime = m.from / 1000; }
-      if (left <= 320 && !due && armed === n && B.readyState >= 3) { const a = A; due = setTimeout(() => { due = 0; if (a === A && want && !blendAt && armed === n) blend(n, m.len, m); }, Math.max(0, m.at - A.currentTime * 1000)); }
+      if (left <= 320 && !due && armed === n && B.readyState >= 3) { const a = A; due = setTimeout(() => { due = 0; if (a === A && want && !blendAt && armed === n) blend(n, m.len / tone.speed, m); }, Math.max(0, (m.at - A.currentTime * 1000) / tone.speed)); }
       return;
     }
-    const left = end - now, F = auto ? 5000 : fade; if (left < F + 15000) arm();
-    const ms = Math.min(F, A.duration * 333, (B.duration || 0) * 333);
+    const left = (end - now) / tone.speed, F = auto ? 5000 : fade; if (left < F + 15000) arm();
+    const ms = Math.min(F, A.duration * 333 / tone.speed, (B.duration || 0) * 333 / tone.speed);
     if (armed === n && B.readyState >= 3 && left > 0 && left <= ms) blend(n, left);
   }, 100);
   function handOff() { if (q[i]) post('/api/own/now', JSON.stringify({ v: 1, t: Date.now(), label: DESKTOP.label, pos: Math.round(at()), playing: want, q: q.slice(i, i + 300).map(s => s.k) })); }
@@ -64,7 +65,7 @@
   function start(n, from, play) {
     if (!q[n]) return;
     if (loop) q[n].i !== loop.i ? setLoop(null) : from = Math.max(loop.a, from >= loop.b ? 0 : from);
-    clearTimeout(due); due = 0; endBlend(); A.pause(); if (spot && kind === 'off') unwire(); i = n; counted = false; resumeAt = from; want = play; armed = -1;
+    clearTimeout(due); due = 0; endBlend(); A.pause(); if (spot && !needs()) unwire(); i = n; counted = false; resumeAt = from; want = play; armed = -1;
     A.src = url(n);
     if (from) A.addEventListener('loadedmetadata', function f() { A.removeEventListener('loadedmetadata', f); A.currentTime = from / 1000; });
     loud(); if (play) { go(); handOff(); }
@@ -104,24 +105,52 @@
       if (!counted && (t > 30 || t > d / 2)) { counted = true; const p = get('mac-plays', []); p.push([q[i].k, Date.now()]); set('mac-plays', p); app.played(); }
     });
   }
-  hook(A); hook(B);
+  hook(A); hook(B); speed(A, 1); speed(B, 1);
   /* 3D sound. Until someone turns it on, songs play exactly as before. After that both players go through SPACE. Off is a plain wire until the next song someone picks, which plays directly again. */
   let kind = 'off', wiring = null, checked = false, broken = false;
   const awake = () => cx.state === 'running' ? null : Promise.race([cx.resume(), new Promise((_, no) => setTimeout(no, 1500, new Error('asleep')))]);
   async function wire() {
     cx ||= new AudioContext({ latencyHint: 'playback' }); await awake(); if (cx.state !== 'running') throw new Error('asleep'); // never send songs into something that isn't running
-    const bus = cx.createGain(), s = await SPACE(cx, bus, cx.destination); ear = cx.createAnalyser(); bus.connect(ear);
-    for (const a of [A, B]) { const g = cx.createGain(); g.gain.value = a.volume; cx.createMediaElementSource(a).connect(g).connect(bus); knobs.set(a, g.gain); a.volume = 1; }
+    const bus = cx.createGain(), s = await SPACE(cx, bus, cx.destination); ear = cx.createAnalyser(); bus.connect(ear); front = cx.createGain(); front.connect(bus); back = bus; bands = null; pitcher = null;
+    for (const a of [A, B]) { const g = cx.createGain(); g.gain.value = a.volume; cx.createMediaElementSource(a).connect(g).connect(front); knobs.set(a, g.gain); a.volume = 1; }
     spot = s;
+  }
+  /* The equalizer and the pitch sit between the players and the 3D sound. */
+  let front = null, back = null, bands = null, pitcher = null, noPitch = false;
+  const pitched = () => !tone.link && tone.pitch !== 0, needs = () => kind !== 'off' || !!tone.eq || pitched();
+  async function shape() {
+    if (pitched() && !pitcher && !noPitch) try {
+      await cx.audioWorklet.addModule('/pitch.js'); const n = new AudioWorkletNode(cx, 'pitch', { outputChannelCount: [2] }), a = cx.createBiquadFilter(), b = cx.createBiquadFilter(); a.type = b.type = 'lowpass'; a.connect(b).connect(n); pitcher = { a, b, n };
+    } catch (e) { console.warn('pitch', e); noPitch = true; }
+    if (tone.eq && !bands) bands = [['lowshelf', 105], ['peaking', 230], ['peaking', 910], ['peaking', 3600], ['highshelf', 9000]].map(([type, f]) => { const b = cx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (type === 'peaking') b.Q.value = .75; return b; }).concat(cx.createGain());
+    front.disconnect(); if (pitcher) pitcher.n.disconnect(); if (bands) bands.forEach(b => b.disconnect());
+    let at = front; const next = x => { at.connect(x); at = x; };
+    if (pitched() && pitcher) { const k = 2 ** (tone.pitch / 12); pitcher.n.port.postMessage(k); pitcher.a.frequency.value = pitcher.b.frequency.value = Math.min(cx.sampleRate * .47, cx.sampleRate * .46 / Math.max(1, k)); at.connect(pitcher.a); at = pitcher.n; }
+    if (tone.eq && bands) { bands.forEach(next); level(); }
+    at.connect(back); return !(pitched() && noPitch);
+  }
+  /** Sets the bands, and turns the whole down by as much as the loudest part went up, so nothing distorts. */
+  function level() {
+    const F = Float32Array.from({ length: 60 }, (_, i) => 30 * (18000 / 30) ** (i / 59)), sum = new Float32Array(60).fill(1), m = new Float32Array(60), p = new Float32Array(60);
+    tone.eq.forEach((g, i) => { bands[i].gain.setTargetAtTime(g, cx.currentTime, .03); const t = cx.createBiquadFilter(); t.type = bands[i].type; t.frequency.value = bands[i].frequency.value; t.Q.value = bands[i].Q.value; t.gain.value = g; t.getFrequencyResponse(F, m, p); m.forEach((v, j) => { sum[j] *= v; }); });
+    bands[5].gain.setTargetAtTime(1 / Math.max(1, ...sum), cx.currentTime, .03);
+  }
+  const wired = async () => { if (!spot) await (wiring ||= wire().finally(() => { wiring = null; })); };
+  async function toned(t) {
+    if (t.link && !window.chrome) t = { ...t, link: false, pitch: 12 * Math.log2(t.speed) }; // WebKit keeps the pitch whatever it's asked, so it's moved here instead
+    const was = tone, same = was.speed === t.speed && was.link === t.link, sound = pitched() + ':' + tone.pitch + ':' + !!tone.eq; tone = t;
+    if (!same) { if (blendAt) endBlend(); clearInterval(easing); clearTimeout(due); due = 0; speed(A, 1); speed(B, 1); push(); }
+    if (broken) return !(t.eq || pitched()); if (!needs() && !spot) return true;
+    try { await wired(); if (tone !== t) return true; if (sound === pitched() + ':' + tone.pitch + ':' + !!tone.eq && bands) { if (tone.eq) level(); return true; } spot.set(kind); return await shape(); } catch (e) { console.warn('equalizer', e); if (e.message !== 'asleep') broken = true; return !broken; }
   }
   async function place(k) {
     kind = k; if (k === 'off' && !spot) return true; if (broken) return false;
-    try { if (!spot) await (wiring ||= wire().finally(() => { wiring = null; })); spot.set(kind); return true; } catch (e) { console.warn('3D sound', e); if (e.message !== 'asleep') broken = true; return !broken; }
+    try { const fresh = !spot; await wired(); if (fresh) await shape(); spot.set(kind); return true; } catch (e) { console.warn('3D sound', e); if (e.message !== 'asleep') broken = true; return !broken; }
   }
-  function unwire() { A.pause(); B.pause(); spot = null; knobs.clear(); A = make(); B = make(); hook(A); hook(B); armed = -1; cx.suspend().catch(() => {}); }
+  function unwire() { A.pause(); B.pause(); spot = front = bands = pitcher = null; knobs.clear(); A = make(); B = make(); hook(A); hook(B); speed(A, 1); speed(B, 1); armed = -1; cx.suspend().catch(() => {}); }
   let quiet = 0;
   setInterval(() => {
-    if (!spot) { if (kind !== 'off' && want && !wiring && !broken) place(kind); return; }
+    if (!spot) { if (needs() && want && !wiring && !broken) place(kind); return; }
     spot.keep(); if (want && cx.state !== 'running') awake()?.catch(() => {});
     if (checked || !want || blendAt || !(vol > 0) || A.paused || A.readyState < 3) return;
     const d = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(d); if (d.some(v => v)) { checked = true; ear.disconnect(); return; }
@@ -139,6 +168,10 @@
     prev() { at() > 3000 || i <= 0 ? cmds.seek(0) : start(i - 1, 0, true); },
     jump(v) { fails = 0; start(+v, 0, true); },
     seek(v) { resumeAt = +v; if (A.readyState) A.currentTime = v / 1000; keep(); window.app?.state({ ...state(), pos: +v }); },
+    tone(v) { toned(JSON.parse(v)).then(ok => { if (!ok) window.TONE_OFF?.(); }); },
+    rise(v) { // an alarm that starts quietly
+      clearInterval(rising); up = 1; if (!+v) return loud(); const t = Date.now(); up = .04; loud(); rising = setInterval(() => { up = Math.min(1, .04 + .96 * ((Date.now() - t) / v) ** 1.6); loud(); if (up >= 1) clearInterval(rising); }, 200);
+    },
     repeat(v) { repeat = +v; armed = -1; keep(); push(); },
     mix(v) { for (const o of JSON.parse(v)) q.forEach((s, j) => { if (s.i === o.i && (q[j + 1] || q[0]).i === o.m.n) s.m = o.m; }); },
     set(v) { ({ fade, seam, even, auto, long = 1e12 } = JSON.parse(v)); armed = -1; loud(); },
@@ -149,7 +182,7 @@
     const m = navigator.mediaSession, s = q[i]; if (!m) return;
     if (s && m.id !== s.i) { m.id = s.i; m.metadata = new MediaMetadata({ title: s.t, artist: s.a, album: s.l, artwork: [{ src: '/art/' + s.c, sizes: '512x512' }] }); }
     m.playbackState = !s ? 'none' : want ? 'playing' : 'paused';
-    const d = A.duration; if (isFinite(d) && d > 0) try { m.setPositionState({ duration: d, position: Math.min(d, A.currentTime), playbackRate: 1 }); } catch {}
+    const d = A.duration; if (isFinite(d) && d > 0) try { m.setPositionState({ duration: d, position: Math.min(d, A.currentTime), playbackRate: tone.speed }); } catch {}
   }
   if (navigator.mediaSession) for (const [k, f] of Object.entries({ play: () => want || cmds.toggle(), pause: () => want && cmds.toggle(), nexttrack: cmds.next, previoustrack: cmds.prev, seekto: e => cmds.seek(e.seekTime * 1000) })) try { navigator.mediaSession.setActionHandler(k, f); } catch {}
 
