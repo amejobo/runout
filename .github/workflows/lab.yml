@@ -4,7 +4,7 @@ permissions: { contents: write }
 jobs:
   try:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { fedora: [45] } }
+    strategy: { fail-fast: false, matrix: { fedora: [42, 43, 44, 45] } }
     container: { image: 'fedora:${{ matrix.fedora }}', options: --privileged }
     timeout-minutes: 20
     steps:

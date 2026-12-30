@@ -48,17 +48,19 @@ def until(f,s=15):
 B="Main.panel.statusArea['runout@amejobo.github.io']"; ID='runout@amejobo.github.io'
 started=until(lambda:ev('1+1')==2,60); ok('GNOME starts',started,(T/'log').read_text()[-1500:]); started or sys.exit([p.terminate() for p in (sh,*mocks,sb)] and 1); print('    ',subprocess.run(['gnome-shell','--version'],capture_output=True,text=True).stdout.strip())
 try:
-  st=ev(f"(()=>{{const e=Main.extensionManager.lookup('{ID}');return JSON.stringify([e?.state,e?.error?.message||''])}})()"); print('     states',ev("import('resource:///org/gnome/shell/misc/extensionUtils.js').then(m=>{globalThis.ES=JSON.stringify(m.ExtensionState)});1"),time.sleep(.5),ev('ES'),st); ok('the extension is on, with no error',st in([1,''],['1','']) or (isinstance(st,list) and st[0]==1),st); ok('out of sight with nothing playing',ev(f'{B}.visible')==False,ev(f'{B}.visible'))
+  for _ in range(40): # while it is still loading, GNOME calls it an error (3) with no message
+    st=ev(f"(()=>{{const e=Main.extensionManager.lookup('{ID}');return JSON.stringify([e?.state,e?.error?.message||''])}})()");
+    if st in([1,''],['1','']) or (isinstance(st,list) and st[1]): break
+    time.sleep(.25)
+  ok('the extension is on, with no error',st in([1,''],['1','']) or (isinstance(st,list) and st[0]==1),st); ok('out of sight with nothing playing',ev(f'{B}.visible')==False,ev(f'{B}.visible'))
   put=lambda **d:open(say,'a').write(json.dumps(d,ensure_ascii=False)+'\n') and time.sleep(.6); text=lambda:ev(f"{B}.get_first_child().get_children()[1].text")
-  put(text='Perpetual &lt;Descent&gt; – tokyona &amp; co',alt='playing',**{'class':['playing']}); ok('shows the song',ev(f'{B}.visible')==True and text()=='Perpetual <Descent> – tokyona & co',text()); ev("Main.overview.hide()"); time.sleep(1.5)
+  put(text='Perpetual &lt;Descent&gt; – tokyona &amp; co',alt='playing',**{'class':['playing']}); ok('shows the song',ev(f'{B}.visible')==True and text()=='Perpetual <Descent> – tokyona & co',text()); ev("Main.overview.hide()"); [time.sleep(.25) for _ in range(40) if ev("Main.overview.visible")!=False]; time.sleep(1.5)
   subprocess.run(['gdbus','call','--session','-d','org.gnome.Shell.Screenshot','-o','/org/gnome/Shell/Screenshot','-m','org.gnome.Shell.Screenshot.Screenshot','false','false',str(T/'1.png')],capture_output=True)
   put(text='x'*200,alt='playing',**{'class':['playing']}); w=ev(f'{B}.width'); ok('a long title is cut short',w<460,w)
   r=ev("(()=>{const C=imports.gi.Clutter,errs=[];for(const f of [()=>C.get_default_backend().get_default_seat(),()=>global.stage.get_context().get_backend().get_default_seat(),()=>global.stage.context.get_backend().get_default_seat(),()=>global.backend.get_clutter_backend().get_default_seat(),()=>global.backend.get_default_seat()])try{globalThis.V=f().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);return 1}catch(e){errs.push(String(e))}return errs.join(' / ')})()"); ok('a pretend mouse to test with',r==1,r)
   def over(): p=ev(f"(()=>{{const [x,y]={B}.get_transformed_position();return JSON.stringify([x+{B}.width/2,y+{B}.height/2])}})()"); ev(f"V.notify_absolute_motion(global.get_current_time()*1000,{p[0]},{p[1]});1"); time.sleep(.3)
   def click(b): over(); did.write_text(''); ev(f"V.notify_button(global.get_current_time()*1000,{b},imports.gi.Clutter.ButtonState.PRESSED);1"); time.sleep(.1); ev(f"V.notify_button(global.get_current_time()*1000,{b},imports.gi.Clutter.ButtonState.RELEASED);1"); time.sleep(.8); return did.read_text().split('\n')[:-1]
-  J=f"(()=>{{const e=Main.extensionManager.lookup('{ID}');return JSON.stringify([e.state,e.errors||[]])}})()"
-  print('     state later',ev(J)); print('     clicks',[click(b) for b in (1,1,2,1,3,3,1)],'overview',ev('Main.overview.visible'),'state',ev(J))
-  a=click(1); ok('a click plays or pauses, once',a==['do toggle'],a); a=click(2); ok('the middle button likes',a==['do like'],a)
+  over(); time.sleep(.5); a=click(1); ok('a click plays or pauses, once',a==['do toggle'],a); a=click(2); ok('the middle button likes',a==['do like'],a)
   did.write_text(''); ev("V.notify_discrete_scroll(global.get_current_time()*1000,imports.gi.Clutter.ScrollDirection.DOWN,imports.gi.Clutter.ScrollSource?.WHEEL??0);1"); time.sleep(.9); a=did.read_text().split(); did.write_text(''); ev("V.notify_discrete_scroll(global.get_current_time()*1000,imports.gi.Clutter.ScrollDirection.UP,imports.gi.Clutter.ScrollSource?.WHEEL??0);1"); time.sleep(.9); b=did.read_text().split(); ok('scrolling changes the song, one at a time',(a,b)==(['do','next'],['do','prev']),(a,b))
   over(); did.write_text('')
   for _ in range(14): ev("V.notify_scroll_continuous(global.get_current_time()*1000,0,4,imports.gi.Clutter.ScrollSource.FINGER,imports.gi.Clutter.ScrollFinishFlags.NONE);1"); time.sleep(.02)
