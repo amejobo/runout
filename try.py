@@ -27,16 +27,18 @@ def until(e,s=30):
     time.sleep(.4)
   return False
 try:
-  say(js('navigator.userAgent')); ok('asks for a language the first time',until("!!document.querySelector('.langs')",40),js('document.body.innerText.slice(0,300)')); shot('1-language')
-  js("document.querySelector('[data-code=\"pt-BR\"]').click()"); ok('installs Portuguese',until("LANG.on&&document.querySelector('#tabs').textContent.includes('Biblioteca')",30),js("document.querySelector('#toast').textContent")); shot('2-portuguese'); say(js('SONGS.length'),'songs')
-  js("langSheet()"); time.sleep(.5); js("document.querySelector('[data-code=en]').click()"); time.sleep(.5); js('closeSheet()'); ok('back to English',js("!LANG.on"))
-  js("playSongs([SONGS[0]],0,null,false),0"); until('P.playing',15); js("ACT.toggle(),openNow(),lyr=true,drawNow(),0"); time.sleep(2)
-  js("LY={key:cur().key,at:-1,lines:['La ciudad se durmió y yo sigo pensando en ti','Dime si esta noche vas a volver'].map((s,i)=>({t:i*9000,s})),plain:''};fillLyrics();WORDS_IN.open();0"); ok('offers',until("!!document.querySelector('.wds')"),''); shot('3-offer')
-  js("(()=>{const f=document.querySelector('.wds [name=to]');f.value='en';f.dispatchEvent(new Event('change',{bubbles:true}))})()"); time.sleep(.5); t=time.time(); js("document.querySelector('.wds .btn.main').click()")
-  g=until("!!document.querySelector('.ltr')||/Couldn|didn/.test(document.querySelector('#toast').textContent)",240); r=js("[...document.querySelectorAll('.ltr')].map(x=>x.textContent).join(' / ')"); say(r,round(time.time()-t,1),'s'); ok('translates lyrics','city' in str(r) and 'tonight' in str(r),js("document.querySelector('#toast').textContent")); shot('4-translated')
-  ok('nothing from elsewhere',js("fetch('/big?u='+encodeURIComponent('https://example.com/')).then(r=>r.status)")!=200); say(js('performance.memory?.usedJSHeapSize'))
-  js("(WORDS_IN.off(),closeNow(),go('home'),0)"); bars=lambda:adb('shell','dumpsys','window').count('LIGHT_STATUS_BAR'); d=bars()
-  js("(ACT['theme-set']({k:'light'}),0)"); shot('5-light-sheet'); js("(closeSheet(),0)"); shot('6-light'); ok('light theme',js("getComputedStyle(document.body).backgroundColor")=='rgb(238, 243, 241)'); js("(openNow(),0)"); shot('7-light-player'); js("(closeNow(),0)"); time.sleep(1)
-  W.close(); adb('shell','am','force-stop',pk); adb('shell','monkey','-p',pk,'-c','android.intent.category.LAUNCHER','1'); time.sleep(6); shot('8-reopened')
+  until("!!document.querySelector('.langs')",40); js("document.querySelector('[data-code=en]').click()"); time.sleep(1); js("closeSheet()"); pos=lambda:js("fetch('/api/player').then(r=>r.json()).then(o=>o.pos)")
+  js("playSongs([SONGS[0]],0,null,false),0"); until('P.playing',15); time.sleep(1); js("LOOP.set({id:cur().id,a:3000,b:4500}),0"); P=[]; t=time.time()
+  while time.time()-t<12: P.append(pos()); time.sleep(.05)
+  P=P[len(P)//4:]; n=sum(P[i]<P[i-1]-700 for i in range(1,len(P))); ok('loops a section',n>=3 and min(P)>2600 and max(P)<5000,(n,min(P),max(P))); js("openNow(),0"); shot('1-loop'); js("LOOP.set(null),closeNow(),0"); time.sleep(4); ok('and goes on afterward',(pos() or 0)>4600,pos()); js("ACT.toggle(),0")
+  js("ACT['read-size']({v:'1.3'}),ACT['read-font']({v:'dys'}),0"); shot('2-reading'); js("ACT['read-size']({v:'1'}),ACT['read-font']({v:''}),closeSheet(),SMART.open(),0"); shot('3-smart'); js("closeSheet(),0")
+  adb('shell','appops','set',pk,'REQUEST_INSTALL_PACKAGES','allow'); js("UPDATE.test('2.0'),0"); say(js("UPDATE.acts['up-check']().then(()=>JSON.stringify([UPDATE.state.v,UPDATE.state.file]))")); shot('4-new'); ok('finds the real 2.9 release',js("document.querySelector('#sheet').innerText.includes('Runout 2.9')")); js("document.querySelector('[data-act=up-go]').click()"); time.sleep(14); shot('5-asks')
+  import re
+  def tap(words):
+    adb('shell','uiautomator','dump','/sdcard/u.xml'); x=adb('shell','cat','/sdcard/u.xml')
+    for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+      if m[1].lower() in words: adb('shell','input','tap',str((int(m[2])+int(m[4]))//2),str((int(m[3])+int(m[5]))//2)); return m[1]
+    return re.findall(r'text="([^"]+)"',x)[:20]
+  say('tapped',tap(('update','install'))); time.sleep(12); shot('6-after'); v=adb('shell','dumpsys','package',pk); v=re.search(r'versionName=(\S+)',v)[1]; ok('Android installs it over the old one',v=='2.9',v); W.close(); adb('shell','monkey','-p',pk,'-c','android.intent.category.LAUNCHER','1'); time.sleep(6); shot('7-opened')
 except Exception as e: ok('finished',False,repr(e))
 open('logcat.txt','w').write(adb('logcat','-d')[-60000:]); say('ALL PASSED' if not bad else 'FAILED'); sys.exit(bool(bad))
