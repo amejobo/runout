@@ -55,6 +55,27 @@ so the colors in `app.css` apply. The choice stays on the device. Each app's win
 `assets/play.js`. A smart playlist is saved with the others as `smart`, a list of rules, and worked out when it's shown. Radio scores every song against the one you picked: shared genres (rare ones count
 more), artists, playlists they're both in, year, and tempo if Automix has learned it. Looping is done by each platform's player (`loop`), because the page can be asleep. `test/play.py` checks them.
 
+## Looks
+`assets/forms.js` draws the 26 formats beyond covers, books, vinyl, CDs and cassettes. Each is a stack of layers in a square of 100 by 100, sized in shares of its own width, so one drawing serves every size.
+Only whole layers move (`.fmr` turns, `.fmp` is tape that grows and shrinks, `--p` is how far the song is), which lets a phone animate them without redrawing. To add one, add a line to `F`.
+
+## Speed, pitch and the equalizer
+`assets/tone.js` keeps the settings and sends them to the player as `tone`. Until something is changed, songs play exactly as they did before.
+- **Computers:** speed is the browser's own. For pitch and the equalizer both players go through Web Audio, the same way as 3D sound. `desktop/pitch.js` moves the pitch: it reads the last moments of sound back faster or slower, and jumps by whole waves when it runs out. The equalizer turns the whole song down by as much as it raises the loudest band, so it can't distort.
+- **Android:** `PlaybackParams` and the phone's own equalizer, with every song in one audio session. At another speed or pitch, songs can't be joined without a gap, so the next one is started when this one ends.
+- **iPhone:** speed only. `AVAudioPlayer` offers nothing else.
+
+`test/sound2.py` listens to what comes out and measures it.
+
+## Visualizer
+`assets/viz.js` decodes the song's file, works out 28 bands 30 times a second, starting from where the song is, and draws them by the clock. Songs over 20 minutes are left out, because they'd take too much memory.
+
+## Alarm clock
+Alarms belong to one device and don't sync. On Android the page hands `Alarm.java` each alarm with the songs it would play, so ringing needs no page. It uses `setAlarmClock`, plays at the alarm volume, and falls back to the phone's own alarm sound if no song can be played. On a computer `assets/alarm.js` rings from the page.
+
+## Mini player
+`desktop/mini.js` draws it, and the window program makes the window small when the page says `mini`. Wayland doesn't let an app keep itself on top, so on GNOME the extension does it, by the window's name: "Runout mini player".
+
 ## Updates
 `assets/update.js` reads this project's latest release from GitHub's API. Installing is up to each platform: `Updater.java` hands the file to Android's own installer, `desktop/update.py` runs the new zip's
 installer or `Runout-Setup.exe`. All of them accept only files from this project's releases that match the fingerprint GitHub gives. Android also refuses a file signed with another key. `test/update.py`

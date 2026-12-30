@@ -11,6 +11,7 @@ A music player for the files you already own. No account, ads or subscription (i
 
 ## What it does
 - **Your shelf:** albums stand as books, records, CDs or cassettes w/ custom colors taken from their covers. **Pull a record** randomly picks one for you.
+- **31 ways to look at it:** show what's playing (or your whole shelf) as a 45, a 78, a flexi disc, an X-ray record, 8-track, reel-to-reel, MiniDisc, DAT, LaserDisc, floppy disk, wax cylinder, music box disc, piano roll and more. They turn and wind like the real ones.
 - **Playing:** cover can change to a spinning record, a CD, or a cassette that winds as the song plays. Features Crossfade or **Automix**, which matches the tempo of two songs as they change. On a computer, **3D sound** can put the song in a room, open it out wide or circle it around your head (use headphones).
 - **Instrumentals:** on a computer, make a copy of a song without the singing. There are two ways: Standard, and Heavy mix for heavier songs. The original is never touched, and the copy syncs to your phone. You may still hear a little of the voice.
 - **Vinyl designs:** splatter, marble, contour lines, leaves, your own drawing or picture, for one album or all of them.
@@ -18,9 +19,14 @@ A music player for the files you already own. No account, ads or subscription (i
 - **Smart playlists:** they fill themselves from rules, like "liked, and not played in 90 days".
 - **Song radio:** start from any song, album or playlist, and Runout lines up others from your library that go with it.
 - **Loop a section:** repeat just the part you love, or one line of the lyrics.
+- **Speed and pitch:** slow a song down or speed it up from 0.5× to 2×, move its pitch by up to 12 half steps, or tie the two together like a record. (On an iPhone, only the speed.)
+- **Equalizer:** 5 bands with ready-made settings, on Android and computers.
+- **Visualizer:** bars, mirrored bars or a curve that move with the song, small or filling the screen. It reads the song's file, so it never asks for your microphone.
+- **Mini player:** on a computer, shrink Runout to a small window that stays above the others. (On Linux, staying on top needs GNOME with Runout's top bar turned on.)
+- **Alarm clock:** wake up to your own music. On Android it rings with Runout closed and the phone locked. On a computer, Runout has to be open and the computer awake.
 - **Easier reading:** bigger text, high contrast, and letters made for low vision or dyslexia.
 - **Updates:** Runout tells you when there's a new version, and installs it when you say so (on an iPhone it only tells you).
-- **Waybar and shortcuts:** on Linux, show the song or its lyrics in your bar. [Here's how](docs/waybar.md).
+- **In your bar:** on Linux, show the song or its lyrics in GNOME's top bar (turn it on in Settings) or in [Waybar](docs/waybar.md), which also has keyboard shortcuts.
 - **Themes:** Runout's own dark look, a light one, one made from album covers that changes with the song (or stays with an album you pick), or your own two colors.
 - **Lyrics in your language:** open a song's lyrics and choose **Translate** to see the meaning under each line. It works on your own device in about 55 languages, after one download for each pair (20 to 60 MB). It's an automatic translation, so expect mistakes, mostly with slang.
 - **Languages:** Runout asks which one you want the first time it opens, and you can change it in Settings. So far: Deutsch, English, Español, Français, Português (Brasil), 日本語 and 한국어. More are on the way, and [you can help](languages/README.md).

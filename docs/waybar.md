@@ -25,3 +25,6 @@ bind = SUPER, N, exec, python3 ~/.local/share/crate/app/runout.py do next
 bind = SUPER, L, exec, python3 ~/.local/share/crate/app/runout.py do like
 ```
 There's `toggle`, `next`, `prev` and `like`. If `python3` isn't the one you installed Runout with, use the path that `--setup` prints.
+
+## Keep the mini player on top
+A window can't do this by itself on Wayland. On GNOME, Runout's top bar extension does it. On Hyprland or Sway, make the mini player float and pin it with your own shortcuts for that.
