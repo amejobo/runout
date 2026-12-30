@@ -74,6 +74,9 @@ Closing the window leaves music playing; Quit stops it. `test/webkit.py` runs th
 Its app id, for window rules, is `app.crate.Crate`. On tiling desktops it leaves out its own title bar.
 `test/linux.sh` runs the app from install to quit on a virtual display.
 
+`desktop/gnome/` is an extension for GNOME's top bar. `desktop/topbar.py` copies it to the person's own extensions folder and adds it to GNOME's list. It runs `runout.py waybar` and shows what that prints.
+`test/gnome.py` tries it in a real GNOME Shell without a screen.
+
 ## Covers, order and hiding
 - A chosen album cover and the pictures to switch between are in `albums`; a cover for one song is `own` in that song's `edits`.
   `c…` names a picture in `Crate/covers`, and `k:` plus a song's path means the picture inside that song's file.

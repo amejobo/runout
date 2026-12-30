@@ -8,7 +8,7 @@ function Signed($f, $by) { $s = Get-AuthenticodeSignature $f; if ($s.Status -ne 
 
 # the page and the server behind it: the same files the Mac and Linux get
 $d = '..\desktop'; $a = '..\assets'
-Copy-Item "$d\runout.py", "$d\lookup.py", "$d\instrumental.py", "$d\presence.py", "$d\update.py", "$d\bar.py", '..\LICENSE' "$pk\app"
+Copy-Item "$d\runout.py", "$d\lookup.py", "$d\instrumental.py", "$d\presence.py", "$d\update.py", "$d\bar.py", "$d\topbar.py", '..\LICENSE' "$pk\app"
 Copy-Item "$a\fonts" "$pk\app\web" -Recurse
 Copy-Item "$a\app.js", "$a\lang.js", "$a\theme.js", "$a\play.js", "$a\update.js", "$a\languages.json", "$a\bergamot.js", "$a\bergamot.wasm", "$a\more.js", "$a\look.js", "$a\fix.js", "$a\app.css", "$d\desktop.js", "$d\instrumental.js", "$d\discord.js", "$d\space.js", "$d\desktop.css", "$d\runout.webmanifest", "$d\icon.png" "$pk\app\web"
 $env:PYTHONUTF8 = 1; Push-Location $d; python index.html.py "$pk\app\web\index.html"; Check 'page'; Pop-Location

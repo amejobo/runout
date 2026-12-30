@@ -883,7 +883,19 @@
   "{0} radio": "{0} 라디오",
   "Module": "모듈",
   "Style": "스타일",
-  "Waybar": "Waybar"
+  "Waybar": "Waybar",
+  "Top bar": "상단 표시줄",
+  "Remove Runout from the top bar": "상단 표시줄에서 Runout 빼기",
+  "Show the song in the top bar": "상단 표시줄에 곡 표시",
+  "Couldn’t change the top bar.": "상단 표시줄을 바꾸지 못했어요.",
+  "Removed from the top bar": "상단 표시줄에서 뺐어요",
+  "Added to the top bar": "상단 표시줄에 추가했어요",
+  "Log out of your computer and back in once.": "컴퓨터에서 한 번 로그아웃했다가 다시 로그인하세요.",
+  "After that, it shows up whenever Runout has a song.": "그다음부터는 Runout에 곡이 있을 때마다 나타나요.",
+  "Click to play or pause.": "클릭하면 재생하거나 일시정지해요.",
+  "Scroll to change the song.": "스크롤하면 곡이 바뀌어요.",
+  "Click with the middle button to like it.": "가운데 버튼을 클릭하면 좋아요를 표시해요.",
+  "Right-click for more, like showing the lyrics.": "오른쪽 클릭하면 가사 표시 같은 기능이 더 있어요."
  },
  "p": {
   "album": {

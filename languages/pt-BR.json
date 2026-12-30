@@ -883,7 +883,19 @@
   "{0} radio": "Rádio de {0}",
   "Module": "Módulo",
   "Style": "Estilo",
-  "Waybar": "Waybar"
+  "Waybar": "Waybar",
+  "Top bar": "Barra superior",
+  "Remove Runout from the top bar": "Remover o Runout da barra superior",
+  "Show the song in the top bar": "Mostrar a música na barra superior",
+  "Couldn’t change the top bar.": "Não foi possível mudar a barra superior.",
+  "Removed from the top bar": "Removido da barra superior",
+  "Added to the top bar": "Adicionado à barra superior",
+  "Log out of your computer and back in once.": "Saia da sessão do computador e entre de novo uma vez.",
+  "After that, it shows up whenever Runout has a song.": "Depois disso, aparece sempre que o Runout tiver uma música.",
+  "Click to play or pause.": "Clique para tocar ou pausar.",
+  "Scroll to change the song.": "Role para trocar de música.",
+  "Click with the middle button to like it.": "Clique com o botão do meio para curtir.",
+  "Right-click for more, like showing the lyrics.": "Clique com o botão direito para mais, como mostrar a letra."
  },
  "p": {
   "album": {

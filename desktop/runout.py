@@ -6,6 +6,7 @@
   runout.py start     start it without opening a window (what the Mac app does)
   runout.py do X      toggle, next, prev or like, for keyboard shortcuts and bars
   runout.py waybar    what's playing, for Waybar; --lyrics for the words, --setup for what to put in its config
+  runout.py gnome     add Runout to GNOME's top bar; gnome --remove takes it away
   runout.py serve     run in the foreground (what "open" starts, and what the Windows app does)
 """
 import base64, hashlib, json, mimetypes, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, unicodedata
@@ -22,8 +23,9 @@ import instrumental  # noqa: E402
 import presence  # noqa: E402
 import update  # noqa: E402
 import bar  # noqa: E402
+import topbar  # noqa: E402
 
-VERSION = "3.0"
+VERSION = "3.0.1"
 MAC = sys.platform == "darwin"
 WIN = sys.platform == "win32"
 HOME = Path.home()
@@ -696,7 +698,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply("Not found", "text/plain", 404)
         body = f.read_bytes()
         if name == "index.html":
-            info = {"device": self.app.cfg.device, "folder": str(self.app.cfg.folder or ""), "label": "Mac" if MAC else "Windows PC" if WIN else socket.gethostname().split(".")[0], "suggest": str(suggest()) if WIN else str(suggest()).replace(str(HOME), "~"), "other": suggest().is_dir() and suggest() != self.app.cfg.folder, "mac": MAC, "win": WIN, "linux": not MAC and not WIN}
+            info = {"device": self.app.cfg.device, "folder": str(self.app.cfg.folder or ""), "label": "Mac" if MAC else "Windows PC" if WIN else socket.gethostname().split(".")[0], "suggest": str(suggest()) if WIN else str(suggest()).replace(str(HOME), "~"), "other": suggest().is_dir() and suggest() != self.app.cfg.folder, "mac": MAC, "win": WIN, "linux": not MAC and not WIN, "gnome": not MAC and not WIN and topbar.here(), "topbar": not MAC and not WIN and topbar.on()}
             body = body.replace(b"/*INFO*/", ("window.DESKTOP=" + json.dumps(info).replace("<", "\\u003c")).encode("utf-8"))
         kind = {".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json"}.get(f.suffix) or mimetypes.guess_type(name)[0] or "application/octet-stream"
         self.reply(body, kind, 200, "no-cache")
@@ -817,6 +819,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply("true")
         if p == "/api/do":
             return self.reply(json.dumps(body in ("toggle", "next", "prev", "like") and a.ask(body)))
+        if p == "/api/topbar":
+            try:
+                return self.reply(json.dumps(topbar.here() and (topbar.add(sys.executable, HERE) if body == "add" else topbar.remove())))
+            except (OSError, ValueError, SyntaxError) as e:
+                log("top bar", repr(e))
+                return self.reply("false")
         if p == "/api/update":
             try:
                 a.update.start(json.loads(body))
@@ -1006,6 +1014,20 @@ def do():
     sys.exit("Runout isn't open" if what in ("next", "prev", "like") else __doc__)
 
 
+def gnome():
+    if not topbar.here():
+        sys.exit("This works in GNOME. For Waybar, see: runout.py waybar --setup")
+    try:
+        if "--remove" in sys.argv:
+            topbar.remove()
+            print("Removed Runout from the top bar.")
+        else:
+            topbar.add(sys.executable, HERE)
+            print("Added Runout to the top bar. Log out and back in once, and it shows up when a song plays.")
+    except OSError as e:
+        sys.exit("Couldn't do it: %s" % e)
+
+
 def waybar():
     if "--setup" in sys.argv:
         s = bar.setup(sys.executable, HERE / "runout.py")
@@ -1094,6 +1116,8 @@ def install():
         icons.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(str(dest / "web/icon.png"), str(icons / "app.crate.Crate.png"))
         (d / "app.crate.Crate.desktop").write_text('[Desktop Entry]\nType=Application\nName=Runout\nComment=Play your own music\nExec="%s" "%s" open\nIcon=app.crate.Crate\nStartupWMClass=app.crate.Crate\nCategories=AudioVideo;Audio;Player;\nKeywords=music;songs;player;\n' % (py, dest / "runout.py"))
+        if topbar.on():
+            topbar.copy(py, dest)  # keep the one in GNOME's top bar in step
         print("Installed Runout in your app menu")
         if os.environ.get("CRATE_UPDATE"):  # the old window is still up, showing the old page
             retire()
@@ -1107,4 +1131,4 @@ def install():
 
 
 if __name__ == "__main__":
-    {"install": install, "open": open_app, "start": start, "serve": serve, "do": do, "waybar": waybar}.get(sys.argv[1] if len(sys.argv) > 1 else "open", lambda: sys.exit(__doc__))()
+    {"install": install, "open": open_app, "start": start, "serve": serve, "do": do, "waybar": waybar, "gnome": gnome}.get(sys.argv[1] if len(sys.argv) > 1 else "open", lambda: sys.exit(__doc__))()

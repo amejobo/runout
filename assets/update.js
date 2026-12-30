@@ -1,6 +1,6 @@
 /* New versions of Runout: looks at its releases on GitHub once a day, unless that's turned off, and installs one when asked. */
 const UPDATE = (() => {
-  let VERSION = '3.0', busy = null, checking = false;
+  let VERSION = '3.0.1', busy = null, checking = false;
   const PAGE = window.RELEASE_AT || 'https://api.github.com/repos/amejobo/runout/releases/latest', FILE = window.IOS ? '' : !window.DESKTOP ? 'Runout.apk' : DESKTOP.win ? 'Runout-Setup.exe' : DESKTOP.mac ? 'runout-mac.zip' : 'runout-linux.zip';
   const S = { auto: true, t: 0, ...local.get('update', {}) }, keep = () => local.set('update', S);
   const newer = (a, b) => { const [x, y] = [a, b].map(v => v.split('.').map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
@@ -40,6 +40,11 @@ const UPDATE = (() => {
   return { wake, card, state: S, row, said, newer, get v() { return VERSION; }, test: v => { VERSION = v; }, acts: {
     'up-open': sheetUp, 'up-go': go, 'up-later': () => { S.later = S.v; keep(); render(); }, 'up-page': () => { const u = 'https://github.com/amejobo/runout/releases/' + (window.IOS ? 'tag/iphone-beta' : 'latest'); Native.openPage ? Native.openPage(u) : window.open(u); },
     'up-check': async () => { if (checking) return; checking = true; toast('Checking'); try { await check(); ready() ? sheetUp() : toast('You have the newest version'); } catch { toast('Couldn’t reach GitHub. Check your internet.'); } checking = false; },
+    topbar: async () => {
+      const add = !DESKTOP.topbar; let ok = false; try { ok = await (await fetch('/api/topbar', { method: 'POST', headers: { 'X-Crate': '1' }, body: add ? 'add' : 'remove' })).json(); } catch {}
+      if (!ok) return toast('Couldn’t change the top bar.'); DESKTOP.topbar = add; if (!add) { settings(); return toast('Removed from the top bar'); }
+      sheet(`<div class="hd"><h2>Added to the top bar</h2></div><div class="upn"><p>Log out of your computer and back in once. After that, it shows up whenever Runout has a song.</p><ul><li>Click to play or pause.</li><li>Scroll to change the song.</li><li>Click with the middle button to like it.</li><li>Right-click for more, like showing the lyrics.</li></ul></div><div class="two cb"><button class="btn main" data-act="close-sheet">Done</button></div>`, 'update');
+    },
     waybar: async () => { const d = await (await fetch('/api/waybar')).json(); sheet(`<div class="hd"><div><h2>Show in Waybar</h2><p class="mute">Click plays and pauses, scrolling changes the song, a middle click likes it, and a right click opens Runout.</p></div></div><div class="upn"><p>In Waybar’s config.jsonc, add "custom/runout" to a module list. Then paste this in at the top level:</p><textarea id="wb-config" rows="5" readonly aria-label="Module">${esc(d.config)}</textarea><button class="btn" data-act="wb-copy" data-k="config">Copy the module</button><p style="margin-top:14px">For the colors, paste this in its style.css:</p><textarea id="wb-css" rows="4" readonly aria-label="Style">${esc(d.css)}</textarea><button class="btn" data-act="wb-copy" data-k="css">Copy the style</button><p class="mute" style="margin-top:14px">To see lyrics in the bar instead of the title, add --lyrics after waybar in the exec line.</p></div>`, 'update'); },
     'wb-copy': async d => toast(await copyText($('#wb-' + d.k).value, $('#wb-' + d.k)) ? 'Copied' : 'Couldn’t copy. Select the text and copy it yourself.')
   } };
