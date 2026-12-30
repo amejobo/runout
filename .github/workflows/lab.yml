@@ -1,0 +1,18 @@
+name: Lab
+on: { push: { branches: [lab-gnome] } }
+permissions: { contents: write }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { fedora: [42, 43, 44, 45] } }
+    container: { image: 'fedora:${{ matrix.fedora }}', options: --privileged }
+    timeout-minutes: 20
+    steps:
+      - run: dnf install -y -q git gnome-shell python3-dbusmock dbus-daemon glib2 mesa-dri-drivers gsettings-desktop-schemas procps-ng adwaita-icon-theme google-noto-sans-fonts 2>&1 | tail -3
+      - uses: actions/checkout@v4
+      - run: mkdir -p /tmp/o; NOAPP=1 PK=$PWD/app OUT=/tmp/o timeout 200 dbus-run-session -- python3 test.py > /tmp/o/log.txt 2>/tmp/o/err.txt; cat /tmp/o/log.txt; cp /tmp/gnome.log /tmp/o/ || true
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd /tmp/o; git init -qb x; git add -A; git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm r
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" x:lab-gnome-results-${{ matrix.fedora }}

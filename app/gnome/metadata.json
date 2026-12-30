@@ -1,0 +1,7 @@
+{
+  "uuid": "runout@amejobo.github.io",
+  "name": "Runout",
+  "description": "Shows the song Runout is playing, or its lyrics, in the top bar. Click to play or pause, scroll to change the song, middle-click to like, right-click for more.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51", "52"],
+  "url": "https://github.com/amejobo/runout"
+}
