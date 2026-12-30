@@ -36,7 +36,8 @@ public class Main extends Activity {
         super.onCreate(b);
         Library.only = Store.prefs(this).getBoolean("only", false);
         WebView w = new WebView(this);
-        w.setBackgroundColor(0xFF12262B);
+        android.content.SharedPreferences look = Store.prefs(this);
+        frame(w, look.getInt("bar", 0xFF12262B), look.getInt("foot", 0xFF0D1D21), look.getBoolean("pale", false)); // the theme it was left in
         w.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
         w.getSettings().setJavaScriptEnabled(true);
         w.getSettings().setDomStorageEnabled(true);
@@ -175,6 +176,15 @@ public class Main extends Activity {
         return new WebResourceResponse(type, type.startsWith("text/") ? "utf-8" : null, 200, "OK", h, in);
     }
 
+    /** The strips above and below the page follow its theme. */
+    private void frame(WebView w, int bar, int foot, boolean pale) {
+        w.setBackgroundColor(bar);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bar));
+        getWindow().setStatusBarColor(bar);
+        getWindow().setNavigationBarColor(foot);
+        getWindow().getDecorView().setSystemUiVisibility(pale ? android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 16 /* and the bar below */ : 0);
+    }
+
     /** What the page can ask the phone to do. Called on a WebView thread. */
     class Bridge {
         @JavascriptInterface public void askPermission() {
@@ -229,6 +239,12 @@ public class Main extends Activity {
             } catch (Exception e) { android.util.Log.e("Runout", "picture", e); js("toast('Couldn’t save the picture')"); }
         }
         @JavascriptInterface public void shareText(String t) { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "Send playlist")); }
+        @JavascriptInterface public void tint(String bar, String foot, final boolean pale) {
+            final int a, b;
+            try { a = android.graphics.Color.parseColor(bar); b = android.graphics.Color.parseColor(foot); } catch (IllegalArgumentException e) { return; }
+            Store.prefs(Main.this).edit().putInt("bar", a).putInt("foot", b).putBoolean("pale", pale).apply();
+            runOnUiThread(new Runnable() { @Override public void run() { if (mine != null) frame(mine, a, b, pale); } });
+        }
         @JavascriptInterface public String musicFolder() { return Library.own(); }
         @JavascriptInterface public String takeIncoming() { String t = incoming; incoming = ""; return t; }
         @JavascriptInterface public void widget(final String json) { io.execute(new Runnable() { @Override public void run() { NoteWidget.set(Main.this, json); } }); }

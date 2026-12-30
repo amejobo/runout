@@ -47,6 +47,10 @@ Anything that belongs to the listener (titles, names, folders) is marked by `esc
 Lyrics are translated on the device by Bergamot (`assets/bergamot.js` and `.wasm`, from npm's `@browsermt/bergamot-translator` 0.4.9) with Mozilla's models, each checked
 against a fingerprint and kept in the page's own storage. Most pairs go through English. `test/languages.py` tries it all with stand-ins.
 
+## Themes
+`assets/theme.js` runs before anything is drawn. It works out every color from a background and an accent, and moves them just far enough that text stays readable. Without a theme it sets nothing,
+so the colors in `app.css` apply. The choice stays on the device. Each app's window or status bar is told the colors and remembers them for the next start. `test/themes.py` checks it.
+
 ## Discord
 `desktop/presence.py` speaks to the Discord app on the same computer over its local socket or pipe, and to nothing else. It says "Listening to Runout" with the title, artist, album and
 times, and clears it when you pause. Phones can't: Discord has no such line there. `test/discord.py` plays the part of Discord.

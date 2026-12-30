@@ -128,14 +128,25 @@ void js(NSString *code) {
 @interface Screen : UIViewController <WKScriptMessageHandlerWithReply, WKNavigationDelegate, UIDocumentPickerDelegate>
 @end
 
-@implementation Screen { WKWebView *web; BOOL picksFolder; }
+@implementation Screen { WKWebView *web; BOOL picksFolder, pale; }
 
-- (UIStatusBarStyle)preferredStatusBarStyle { return UIStatusBarStyleLightContent; }
+- (UIStatusBarStyle)preferredStatusBarStyle { return pale ? UIStatusBarStyleDarkContent : UIStatusBarStyleLightContent; }
+
+/** The strip behind the clock, and what shows before the page does. Remembered, so the app opens in the theme it was left in. */
+- (void)tint:(NSArray *)c {
+    if (c.count != 3) return;
+    double r = [c[0] doubleValue] / 255, g = [c[1] doubleValue] / 255, b = [c[2] doubleValue] / 255;
+    self.view.backgroundColor = [UIColor colorWithRed:r green:g blue:b alpha:1];
+    pale = .3 * r + .59 * g + .11 * b > .55;
+    [self setNeedsStatusBarAppearanceUpdate];
+}
 
 - (void)viewDidLoad {
     [super viewDidLoad];
     UIColor *deep = [UIColor colorWithRed:18/255.0 green:38/255.0 blue:43/255.0 alpha:1];
     self.view.backgroundColor = deep;
+    NSArray *left = [NSUserDefaults.standardUserDefaults arrayForKey:@"tint"];
+    if (left.count == 3) { [self tint:left]; deep = self.view.backgroundColor; }
     WKWebViewConfiguration *c = [[WKWebViewConfiguration alloc] init];
     [c setURLSchemeHandler:[[Files alloc] init] forURLScheme:@"runout"];
     [c.userContentController addScriptMessageHandlerWithReply:self contentWorld:WKContentWorld.pageWorld name:@"runout"];
@@ -201,7 +212,8 @@ void js(NSString *code) {
     else if ([cmd isEqualToString:@"folder"]) { if ([arg(1) isEqualToString:@"own"]) [self use:nil]; else [self pick:YES]; }
     else if ([cmd isEqualToString:@"tint"]) { // the strip behind the clock follows the page
         NSArray *c = a.count > 1 && [a[1] isKindOfClass:[NSArray class]] ? a[1] : @[];
-        if (c.count == 3) self.view.backgroundColor = [UIColor colorWithRed:[c[0] doubleValue] / 255 green:[c[1] doubleValue] / 255 blue:[c[2] doubleValue] / 255 alpha:1];
+        for (id v in c) if (![v isKindOfClass:[NSNumber class]]) c = @[];
+        [self tint:c]; if (c.count == 3) [NSUserDefaults.standardUserDefaults setObject:c forKey:@"tint"];
     }
     else if ([cmd isEqualToString:@"log"]) NSLog(@"Runout page: %@", arg(1));
     else if ([cmd isEqualToString:@"keepCovers"] || [cmd isEqualToString:@"saveLyrics"]) {

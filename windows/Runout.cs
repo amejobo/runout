@@ -105,9 +105,21 @@ class Player : Form {
 
     protected override void OnHandleCreated(EventArgs e) {
         base.OnHandleCreated(e);
-        int on = 1, deep = 0x00211D0D;  // a dark title bar, and on Windows 11 one in Runout's own color
-        DwmSetWindowAttribute(Handle, 20, ref on, 4);
-        DwmSetWindowAttribute(Handle, 35, ref deep, 4);
+        string left = null;
+        try { left = File.ReadAllText(Path.Combine(data, "tint.txt")); } catch (Exception) { }
+        if (!Tint(left)) Tint("#0d1d21:0");
+    }
+
+    // The title bar follows the theme: dark or light, and on Windows 11 in its own color. "#rrggbb:1", 1 for a light one.
+    bool Tint(string s) {
+        int c;
+        if (s == null || s.Length != 9 || s[0] != '#' || !int.TryParse(s.Substring(1, 6), System.Globalization.NumberStyles.HexNumber, null, out c)) return false;
+        int dark = s[8] == '1' ? 0 : 1, ink = (c & 255) << 16 | c & 0xFF00 | c >> 16;
+        DwmSetWindowAttribute(Handle, 20, ref dark, 4);
+        DwmSetWindowAttribute(Handle, 35, ref ink, 4);
+        BackColor = Color.FromArgb(c >> 16, c >> 8 & 255, c & 255);
+        web.DefaultBackgroundColor = BackColor;
+        return true;
     }
 
     protected override async void OnLoad(EventArgs e) {
@@ -162,6 +174,7 @@ class Player : Form {
         if (!a.Source.StartsWith(home)) return;
         string said = a.WebMessageAsJson;
         if (said == "\"playing\"" || said == "\"quiet\"") { playing = said == "\"playing\""; return; }
+        if (said.StartsWith("\"tint:")) { string t = said.Substring(6).TrimEnd('"'); if (Tint(t)) try { File.WriteAllText(Path.Combine(data, "tint.txt"), t); } catch (Exception) { } return; }
         if (said != "\"pick\"") return;
         BeginInvoke((MethodInvoker)delegate {  // not inside the web view's own call, which a dialog would hold up
             string got = Folders.Pick(Handle);

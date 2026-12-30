@@ -23,11 +23,11 @@
     const $id = i => document.getElementById(i), probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); let last = '';
     const look = () => {
       const top = ['rec', 'now'].map($id).find(e => e && !e.hidden), css = getComputedStyle(top || document.body);
-      probe.fillStyle = '#12262b'; probe.fillStyle = (top && css.getPropertyValue('--c').trim()) || css.backgroundColor; probe.fillRect(0, 0, 1, 1);
+      probe.fillStyle = '#12262b'; probe.fillStyle = (top && css.getPropertyValue('--c').trim()) || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); probe.fillRect(0, 0, 1, 1);
       if (!$id('scrim').hidden) { probe.fillStyle = getComputedStyle($id('scrim')).backgroundColor; probe.fillRect(0, 0, 1, 1); }
       const c = [...probe.getImageData(0, 0, 1, 1).data].slice(0, 3); if (String(c) !== last) { last = String(c); say('tint', c); }
     };
-    const w = new MutationObserver(look); for (const i of ['now', 'rec', 'scrim']) if ($id(i)) w.observe($id(i), { attributes: true, attributeFilter: ['hidden', 'style', 'class'] }); look();
+    const w = new MutationObserver(look); for (const i of ['now', 'rec', 'scrim']) if ($id(i)) w.observe($id(i), { attributes: true, attributeFilter: ['hidden', 'style', 'class'] }); w.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] }); look();
   });
 
   // iPhones don't tell a page about a long press, so make the same event Android does.

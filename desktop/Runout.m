@@ -3,7 +3,7 @@
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
 
-@interface Runout : NSObject <NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate>
+@interface Runout : NSObject <NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler>
 @property (strong) NSWindow *window;
 @property (strong) WKWebView *web;
 @property (strong) NSURL *home;
@@ -21,6 +21,7 @@
     NSColor *deep = [NSColor colorWithSRGBRed:13/255.0 green:29/255.0 blue:33/255.0 alpha:1];
     WKWebViewConfiguration *conf = [[WKWebViewConfiguration alloc] init];
     conf.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone; // the next song starts by itself
+    [conf.userContentController addScriptMessageHandler:self name:@"tint"];
     self.web = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 1240, 800) configuration:conf];
     self.web.navigationDelegate = self;
     self.web.UIDelegate = self;
@@ -39,11 +40,29 @@
     self.window.releasedWhenClosed = NO;
     self.window.delegate = self;
     self.window.contentView = self.web;
+    [self tint:[NSUserDefaults.standardUserDefaults stringForKey:@"tint"]]; // the theme it was left in
     [self.window center];
     [self.window setFrameAutosaveName:@"Main"];
     [self.window makeKeyAndOrderFront:nil];
     [NSApp activateIgnoringOtherApps:YES];
     [self start];
+}
+
+// ---- the window's edge follows the page's theme: "#edge:#page:1", 1 for a light one
+
+- (void)userContentController:(WKUserContentController *)u didReceiveScriptMessage:(WKScriptMessage *)m {
+    if (![m.body isKindOfClass:[NSString class]] || ![m.frameInfo.request.URL.host isEqualToString:self.home.host]) return;
+    [self tint:m.body];
+    [NSUserDefaults.standardUserDefaults setObject:m.body forKey:@"tint"];
+}
+
+- (void)tint:(NSString *)s {
+    NSArray<NSString *> *p = [s componentsSeparatedByString:@":"]; unsigned v = 0;
+    if (p.count != 3 || p[0].length != 7 || ![[NSScanner scannerWithString:[p[0] substringFromIndex:1]] scanHexInt:&v]) return;
+    NSColor *c = [NSColor colorWithSRGBRed:(v >> 16 & 255) / 255.0 green:(v >> 8 & 255) / 255.0 blue:(v & 255) / 255.0 alpha:1];
+    self.window.backgroundColor = c;
+    self.web.underPageBackgroundColor = c;
+    self.window.appearance = [NSAppearance appearanceNamed:[p[2] isEqualToString:@"1"] ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
 }
 
 // ---- the server behind the page

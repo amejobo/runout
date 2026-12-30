@@ -131,7 +131,7 @@ function strokes(cv, onMove, onEnd) { // drawing on a canvas, in its own pixels
   cv.onpointerup = cv.onpointercancel = () => { if (L) onEnd(L); L = null; };
 }
 function signPad() {
-  const cv = $('#pad'), g = cv.getContext('2d'), draw = extra => { g.clearRect(0, 0, 720, 240); g.strokeStyle = g.fillStyle = '#f0f5f1'; g.lineWidth = 6; g.lineCap = g.lineJoin = 'round'; for (const L of [...CX.ink, ...(extra ? [extra] : [])]) { g.beginPath(); if (L.length < 2) { g.arc(...L[0], 4, 0, 7); g.fill(); } else { L.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); } } };
+  const cv = $('#pad'), g = cv.getContext('2d'), draw = extra => { g.clearRect(0, 0, 720, 240); g.strokeStyle = g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink'); g.lineWidth = 6; g.lineCap = g.lineJoin = 'round'; for (const L of [...CX.ink, ...(extra ? [extra] : [])]) { g.beginPath(); if (L.length < 2) { g.arc(...L[0], 4, 0, 7); g.fill(); } else { L.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); } } };
   draw(); strokes(cv, L => draw(L), L => { CX.ink = [...CX.ink, L].slice(-60); cardSave(); draw(); paintCard(); });
 }
 const picture = c => new Promise(ok => { if (!c) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = '/art/' + c; });

@@ -15,6 +15,7 @@ A music player for the files you already own. No account, ads or subscription (i
 - **Instrumentals:** on a computer, make a copy of a song without the singing. There are two ways: Standard, and Heavy mix for heavier songs. The original is never touched, and the copy syncs to your phone. You may still hear a little of the voice.
 - **Vinyl designs:** splatter, marble, contour lines, leaves, your own drawing or picture, for one album or all of them.
 - **Lyrics and notes:** pin a note to a song, an album or a single line. It comes up when the song gets there. Android has a widget for them.
+- **Themes:** Runout's own dark look, a light one, one made from album covers that changes with the song (or stays with an album you pick), or your own two colors.
 - **Lyrics in your language:** open a song's lyrics and choose **Translate** to see the meaning under each line. It works on your own device in about 55 languages, after one download for each pair (20 to 60 MB). It's an automatic translation, so expect mistakes, mostly with slang.
 - **Languages:** Runout asks which one you want the first time it opens, and you can change it in Settings. So far: Deutsch, English, Español, Français, Português (Brasil), 日本語 and 한국어. More are on the way, and [you can help](languages/README.md).
 - **Discord:** on a computer, show the song you're playing on your Discord profile, like Spotify does. It's off until you turn it on in Settings.

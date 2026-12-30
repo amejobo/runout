@@ -139,6 +139,7 @@ async function findCovers(q) {
   CV.busy = false; if (!r) { CV.online = null; toast('Couldn’t reach Deezer. Check your internet.'); } else CV.online = await distinct(r, [a ? a.auto : s.cover]);
   if (!$('#sheet').hidden && $('#sheet').dataset.kind === 'cover') drawCovers();
 }
+Object.assign(ACT, THEME.acts);
 Object.assign(ACT, {
   'fix-go': d => findInfo(d.new ? SONGS.filter(s => !looked.has(s.key)) : SONGS),
   'genre-go': () => findGenres(SONGS.filter(s => !s.genres.length)),

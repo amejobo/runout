@@ -10,7 +10,7 @@ function Signed($f, $by) { $s = Get-AuthenticodeSignature $f; if ($s.Status -ne 
 $d = '..\desktop'; $a = '..\assets'
 Copy-Item "$d\runout.py", "$d\lookup.py", "$d\instrumental.py", "$d\presence.py", '..\LICENSE' "$pk\app"
 Copy-Item "$a\fonts" "$pk\app\web" -Recurse
-Copy-Item "$a\app.js", "$a\lang.js", "$a\languages.json", "$a\bergamot.js", "$a\bergamot.wasm", "$a\more.js", "$a\look.js", "$a\fix.js", "$a\app.css", "$d\desktop.js", "$d\instrumental.js", "$d\discord.js", "$d\space.js", "$d\desktop.css", "$d\runout.webmanifest", "$d\icon.png" "$pk\app\web"
+Copy-Item "$a\app.js", "$a\lang.js", "$a\theme.js", "$a\languages.json", "$a\bergamot.js", "$a\bergamot.wasm", "$a\more.js", "$a\look.js", "$a\fix.js", "$a\app.css", "$d\desktop.js", "$d\instrumental.js", "$d\discord.js", "$d\space.js", "$d\desktop.css", "$d\runout.webmanifest", "$d\icon.png" "$pk\app\web"
 $env:PYTHONUTF8 = 1; Push-Location $d; python index.html.py "$pk\app\web\index.html"; Check 'page'; Pop-Location
 python -m pip install -q --no-deps --target "$pk\app\vendor" mutagen==1.47.0; Check 'mutagen'
 Remove-Item "$pk\app\vendor\bin", "$pk\app\vendor\share" -Recurse -Force -ErrorAction Ignore

@@ -5,7 +5,7 @@
   window.py pick START_DIR     ask for a folder and print it
   window.py check              exit 0 if this Python has what the window needs
 """
-import os, sys
+import os, re, sys
 
 import gi
 
@@ -40,12 +40,19 @@ class Runout(Gtk.Application):
             self.playing_changed()
             self.window.present()
             return
-        look = Gdk.RGBA()
-        look.parse("#12262b")
+        self.last = os.path.join(self.profile, "tint")
         store = WebKit.NetworkSession.new(os.path.join(self.profile, "data"), os.path.join(self.profile, "cache"))
         rules = WebKit.WebsitePolicies(autoplay=WebKit.AutoplayPolicy.ALLOW)  # the next song starts by itself
         self.web = WebKit.WebView(network_session=store, website_policies=rules)
-        self.web.set_background_color(look)
+        try:
+            with open(self.last) as f:
+                left = f.read()
+        except OSError:
+            left = ""
+        self.tint(left) or self.tint("#0d1d21:#12262b:0")
+        ucm = self.web.get_user_content_manager()
+        ucm.connect("script-message-received::tint", self.themed)
+        ucm.register_script_message_handler("tint", None)
         self.web.connect("decide-policy", self.only_ours)
         self.web.connect("load-failed", self.retry)
         self.web.connect("web-process-terminated", lambda *_: self.web.load_uri(self.home))
@@ -57,6 +64,25 @@ class Runout(Gtk.Application):
         self.window.connect("close-request", self.closing)
         self.web.load_uri(self.home)
         self.window.present()
+
+    def tint(self, s):
+        """The window around the page follows its theme: "#edge:#page:1", 1 for a light one."""
+        if not re.fullmatch(r"#[0-9a-f]{6}:#[0-9a-f]{6}:[01]", s):
+            return False
+        look = Gdk.RGBA()
+        look.parse(s[8:15])
+        self.web.set_background_color(look)
+        Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", s[-1] == "0")
+        return True
+
+    def themed(self, _ucm, said):
+        s = said.to_string()
+        if self.tint(s):
+            try:
+                with open(self.last, "w") as f:
+                    f.write(s)
+            except OSError:
+                pass
 
     def only_ours(self, _web, decision, kind):
         if kind == WebKit.PolicyDecisionType.RESPONSE:
