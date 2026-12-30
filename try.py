@@ -37,8 +37,10 @@ try:
   play=lambda k:(js(f"playSongs([1,2,3].map(n=>SONGS.find(s=>s.title==='Tone '+n)),{k},null,false),0"),until('P.playing',15),time.sleep(1.2))
   def rate(s=4): a=st(); time.sleep(s); b=st(); return round((b[0]-a[0])/(b[4]-a[4]),3),round(b[3]-b[0])
   play(0); js("setLook({now:'reel'}),0"); time.sleep(1)
-  for k in range(3):
-    ms=js("(async()=>{const t=performance.now();ACT['look-now']();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return Math.round(performance.now()-t)})()"); ok(f'the looks open, in {ms} ms',isinstance(ms,(int,float)) and js("!$('#sheet').hidden") is True,ms); time.sleep(4); shot(f'l{k}'); js("closeSheet(),0"); time.sleep(1)
-  js("ACT['look-now'](),0"); js("$('#sheet').scrollTop=1e5,0"); time.sleep(3); shot('l-end'); js("closeSheet(),ACT['viz-full'](),0"); time.sleep(2); js("back(),ACT['look-now'](),0"); time.sleep(4); ok('and after the full screen one',js("!$('#sheet').hidden") is True); shot('l-after')
+  js("window.F=[];(()=>{let l=performance.now();const f=n=>{F.push(n-l);l=n;requestAnimationFrame(f)};requestAnimationFrame(f)})(),0")
+  for k in range(10):
+    look=['reel','vinyl','md','pianoroll','cassette'][k%5]; js(f"setLook({{now:'{look}'}}),VIZ.acts['viz-set']({{k:'{['bars','mirror','curve'][k%3]}'}}),closeSheet(),ACT['viz-full'](),0"); js("F.length=0,0"); time.sleep(6); f=js("[F.length,Math.round(F.slice().sort((a,b)=>a-b)[Math.floor(F.length*.95)])]"); ok(f'full screen {k+1}, {look}: {f}',js("!$('#viz').hidden") is True and isinstance(f,list)); 
+    if k in(0,1,3): shot(f'v{k}')
+    js("back(),0"); js("ACT['look-now'](),0"); time.sleep(1); ok('  and the looks after it',js("!$('#sheet').hidden") is True); js("closeSheet(),0"); time.sleep(.5)
 except Exception as e: import traceback; ok('finished',False,traceback.format_exc()[-900:])
 lg=open('live.txt',errors='replace').read(); open('logcat.txt','w').write('\n'.join(l for l in lg.split('\n') if 'Runout' in l or 'AndroidRuntime' in l or 'app.crate' in l)[-60000:]); ok('nothing crashed','FATAL EXCEPTION' not in lg or pk not in lg[lg.index('FATAL EXCEPTION'):][:600]); say('ALL PASSED' if not bad else 'FAILED'); sys.exit(bool(bad))
