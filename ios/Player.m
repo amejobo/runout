@@ -20,6 +20,7 @@ enum { NONE, ALL, ONE };
     // Automix: the page works out where and how to mix; "m" on a queue entry is its plan for the entry after it.
     BOOL automix, due, nudged; long long longest; Dict *mix; double ease, synced;
     NSString *artName; MPMediaItemArtwork *art;
+    long long loopId, loopA, loopB; // one part of a song, over and over
 }
 
 + (Player *)one { static Player *p; static dispatch_once_t o; dispatch_once(&o, ^{ p = [[Player alloc] init]; }); return p; }
@@ -106,6 +107,19 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
 }
 
 - (void)unchain { if (!chained) return; chained = NO; [next stop]; next.currentTime = 0; [next prepareToPlay]; }
+
+- (BOOL)looping { return loopB > 0 && [[self item:index][@"i"] longLongValue] == loopId; }
+
+- (void)around {
+    [self never:@selector(around)];
+    if (![self looping]) { loopB = 0; return; }
+    double left = 250;
+    if (wantPlay && cur) {
+        long long end = MIN(loopB, [self length:cur] - 150), p = [self pos];
+        if (p >= end) { cur.currentTime = loopA / 1000.0; [self show]; } else left = MIN(250, MAX(8, end - p));
+    }
+    [self later:@selector(around) ms:left];
+}
 
 - (void)ramp {
     if (!fading) return;
@@ -212,6 +226,12 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
     else if ([cmd isEqualToString:@"prev"]) [self back];
     else if ([cmd isEqualToString:@"jump"]) { failures = 0; [self start:arg.integerValue at:0 play:YES]; }
     else if ([cmd isEqualToString:@"seek"]) [self seek:arg.longLongValue];
+    else if ([cmd isEqualToString:@"loop"]) {
+        loopId = d ? [o[@"i"] longLongValue] : 0; loopA = d ? [o[@"a"] longLongValue] : 0; loopB = d ? [o[@"b"] longLongValue] : 0;
+        [self never:@selector(begin)]; due = NO;
+        if (fading && loopB > 0) [self endFade];
+        [self unchain]; [self armNext]; [self around];
+    }
     else if ([cmd isEqualToString:@"repeat"]) { repeat = arg.intValue; [self armNext]; [self remember]; [self push]; }
     else if ([cmd isEqualToString:@"set"] && d) {
         BOOL was = automix;
@@ -282,7 +302,7 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
 /** The song after this one is opened early, so it can start without a pause. */
 - (void)armNext {
     [self dropNext];
-    if (!cur) return;
+    if (!cur || [self looping]) return;
     NSInteger n = [self after];
     if (n < 0) return;
     next = [self make:n]; nextIndex = n;
@@ -308,6 +328,7 @@ static NSUserDefaults *prefs(void) { return [NSUserDefaults standardUserDefaults
 }
 
 - (void)ended {
+    if ([self looping]) { [self start:index at:loopA play:YES]; return; }
     if (next) {
         BOOL started = chained;
         NOTE(started ? @"end, next booked" : @"end");

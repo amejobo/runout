@@ -51,6 +51,15 @@ against a fingerprint and kept in the page's own storage. Most pairs go through 
 `assets/theme.js` runs before anything is drawn. It works out every color from a background and an accent, and moves them just far enough that text stays readable. Without a theme it sets nothing,
 so the colors in `app.css` apply. The choice stays on the device. Each app's window or status bar is told the colors and remembers them for the next start. `test/themes.py` checks it.
 
+## Smart playlists, radio and looping
+`assets/play.js`. A smart playlist is saved with the others as `smart`, a list of rules, and worked out when it's shown. Radio scores every song against the one you picked: shared genres (rare ones count
+more), artists, playlists they're both in, year, and tempo if Automix has learned it. Looping is done by each platform's player (`loop`), because the page can be asleep. `test/play.py` checks them.
+
+## Updates
+`assets/update.js` reads this project's latest release from GitHub's API. Installing is up to each platform: `Updater.java` hands the file to Android's own installer, `desktop/update.py` runs the new zip's
+installer or `Runout-Setup.exe`. All of them accept only files from this project's releases that match the fingerprint GitHub gives. Android also refuses a file signed with another key. `test/update.py`
+updates a real installed copy.
+
 ## Discord
 `desktop/presence.py` speaks to the Discord app on the same computer over its local socket or pipe, and to nothing else. It says "Listening to Runout" with the title, artist, album and
 times, and clears it when you pause. Phones can't: Discord has no such line there. `test/discord.py` plays the part of Discord.

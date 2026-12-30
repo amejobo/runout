@@ -31,6 +31,7 @@ function merge(o) {
   }
 }
 function save(now) {
+  SMART.fresh();
   clearTimeout(saveTimer);
   const go = () => { saveTimer = 0; Native.save(JSON.stringify(DB)); };
   if (now) go(); else saveTimer = setTimeout(go, 400);
@@ -536,7 +537,7 @@ PAGES.home = () => {
   const top = SONGS.map(s => [plays(s.key), s]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 8).map(x => x[1]);
   const fresh = shownAlbums().sort((a, b) => b.added - a.added).slice(0, 24), old = forgotten();
   warm(fresh);
-  return head + offerCard()
+  return head + UPDATE.card() + offerCard()
     + (rec.length ? `<div class="tiles">${rec.join('')}</div>` : '')
     + `<div style="padding:${rec.length ? 16 : 0}px var(--pad) 0"><button class="btn main wide" data-act="shuffle-all">${ico('shuffle')}Shuffle all ${plural(SONGS.length, 'song')}</button>${DESK ? `<button class="btn" data-act="go" data-go="fix" style="margin-left:10px">${ico('wand')}Find titles, covers and lyrics</button>` : ''}</div>`
     + (fresh.length ? `<div class="sec"><h2>New on the shelf</h2><button class="btn" data-act="pull">Pull a record</button></div><div class="shelf scroll">${fresh.map(a => spine(a, shelfLook())).join('')}</div>` : '')
@@ -555,7 +556,7 @@ function target(ref) {
 }
 const heartCover = `<span class="cv heart">${ico('heart')}</span>`;
 const likedSongs = () => SONGS.filter(s => liked(s.key)).sort((a, b) => DB.likes[b.key].u - DB.likes[a.key].u);
-const listSongs = l => l.items.map(k => BYKEY.get(k)).filter(Boolean);
+const listSongs = l => l.smart ? SMART.songs(l) : l.items.map(k => BYKEY.get(k)).filter(Boolean);
 const listCover = l => quad(listSongs(l), l.name);
 function quad(songs, name) {
   const cs = [...new Map(songs.map(s => [coverOf(s), s])).entries()];
@@ -582,7 +583,7 @@ function found() {
 }
 const artistRow = x => `<button class="row" data-act="go" data-go="artist" data-arg="${esc(x.k)}">${cover(x.cover, x.name, 'round')}<span class="tx"><span class="cut">${esc(x.name)}</span><small class="cut">${[x.albums.length && plural(x.albums.length, 'album'), plural(x.songs.length, 'song')].filter(Boolean).join(', ')}</small></span></button>`;
 const genreRow = g => `<button class="row" data-act="go" data-go="genre" data-arg="${esc(g.k)}">${quad(g.songs, g.name)}<span class="tx"><span class="cut">${esc(g.name)}</span><small>${plural(g.songs.length, 'song')}</small></span></button>`;
-const listRow = l => `<button class="row" data-act="go" data-go="list" data-arg="${esc(l.id)}">${listCover(l)}<span class="tx"><span class="cut">${esc(l.name)}</span><small>${plural(listSongs(l).length, 'song')}</small></span></button>`;
+const listRow = l => `<button class="row" data-act="go" data-go="list" data-arg="${esc(l.id)}">${listCover(l)}<span class="tx"><span class="cut">${esc(l.name)}</span><small>${l.smart ? 'Smart playlist, ' : ''}${plural(listSongs(l).length, 'song')}</small></span></button>`;
 
 // Around the color wheel from red, then the greys from light to dark.
 function rainbow(al) {
@@ -600,7 +601,7 @@ const sorting = t => { const k = local.get('sort-' + t, Object.keys(SORTS[t])[0]
 PAGES.library = () => {
   const tab = local.get('tab', 'albums'), T = { playlists: 'Playlists', albums: 'Albums', artists: 'Artists', songs: 'Songs', genres: 'Genres' };
   let h = `<div class="top"><h1>Library</h1><button class="ib" data-act="new-list" aria-label="New playlist">${ico('plus')}</button></div><div class="pills">${Object.entries(T).map(([k, n]) => `<button class="pill ${k === tab ? 'on' : ''}" aria-pressed="${k === tab}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</div>`;
-  if (tab === 'playlists') return h + `<button class="row" data-act="go" data-go="liked">${heartCover}<span class="tx"><span>Liked songs</span><small>${plural(likedSongs().length, 'song')}</small></span></button>` + lists().map(listRow).join('') + `<div style="padding:16px var(--pad)"><button class="btn" data-act="new-list">${ico('plus')}New playlist</button> <button class="btn" data-act="take">${ico('send')}Add from a friend</button></div>`;
+  if (tab === 'playlists') return h + `<button class="row" data-act="go" data-go="liked">${heartCover}<span class="tx"><span>Liked songs</span><small>${plural(likedSongs().length, 'song')}</small></span></button>` + lists().map(listRow).join('') + `<div style="padding:16px var(--pad)"><button class="btn" data-act="new-list">${ico('plus')}New playlist</button> <button class="btn" data-act="new-smart">${ico('bolt')}New smart playlist</button> <button class="btn" data-act="take">${ico('send')}Add from a friend</button></div>`;
   if (!SONGS.length) return h + noMusic();
   const k = sorting(tab), sp = LOOK.lib !== 'covers', n = tab === 'albums' ? shownAlbums().length : tab === 'artists' ? ARTISTS.size : tab === 'genres' ? GENRES.size : SONGS.length;
   h += `<div class="bar"><button class="sort" data-act="sort" data-t="${tab}" aria-label="Sort by ${SORTS[tab][k][0]}">${SORTS[tab][k][0]}${ico('down')}</button><span style="flex:1;text-align:right;padding-right:10px">${plural(n, tab.slice(0, -1))}</span>${tab === 'albums' ? `<button class="ib" data-act="look-lib" aria-label="Show albums as ${LOOKS[LOOK.lib][0].toLowerCase()}. Change">${ico(LOOKS[LOOK.lib][1])}</button>` : tab === 'songs' ? `<button class="ib" data-act="shuffle-all" aria-label="Shuffle all songs">${ico('shuffle')}</button>` : ''}</div>`;
@@ -649,10 +650,10 @@ PAGES.liked = () => {
 };
 PAGES.list = id => {
   const x = target('list:' + id); if (!x) return;
-  const gone = DB.lists[id].items.length - x.songs.length;
+  const smart = !!DB.lists[id].smart, gone = smart ? 0 : DB.lists[id].items.length - x.songs.length;
   const want = DB.lists[id].want || [];
-  return sub(x.name) + hero('list:' + id, x, `<p class="mute">${plural(x.songs.length, 'song')}${x.songs.length ? ', ' + length(x.songs.reduce((n, s) => n + s.dur, 0)) : ''}${gone ? `. ${gone} not on this ${HERE}` : ''}</p>`, `<button class="ib" data-act="menu" data-ref="${esc('list:' + id)}" aria-label="More for this playlist">${ico('more')}</button>`)
-    + (x.songs.length ? rows('list', x.songs, { name: x.name, go: 'list:' + id }, { sort: true }) : `<div class="empty"><p>Nothing here yet. Open any song or album’s menu and choose Add to playlist.</p></div>`)
+  return sub(x.name) + hero('list:' + id, x, `${smart ? '<p class="mute">Smart playlist</p>' : ''}<p class="mute">${plural(x.songs.length, 'song')}${x.songs.length ? ', ' + length(x.songs.reduce((n, s) => n + s.dur, 0)) : ''}${gone ? `. ${gone} not on this ${HERE}` : ''}</p>`, `<button class="ib" data-act="menu" data-ref="${esc('list:' + id)}" aria-label="More for this playlist">${ico('more')}</button>`)
+    + (x.songs.length ? rows('list', x.songs, { name: x.name, go: 'list:' + id }, { sort: !smart }) : smart ? `<div class="empty"><p>No songs match its rules right now.</p><button class="btn" data-act="smart-edit" data-id="${esc(id)}">Edit rules</button></div>` : `<div class="empty"><p>Nothing here yet. Open any song or album’s menu and choose Add to playlist.</p></div>`)
     + (want.length ? `<div class="sec"><h2>Not in your library yet</h2></div><p class="mute" style="padding:0 var(--pad) 8px">These join the playlist by themselves once you have them.</p>${want.map(w => `<div class="row want"><span class="tx"><span class="cut">${esc(w.t)}</span><small class="cut">${esc([w.a, w.l].filter(Boolean).join(', '))}</small></span></div>`).join('')}` : '');
 };
 
@@ -660,9 +661,9 @@ PAGES.list = id => {
 function mark() { const id = cur()?.id; document.querySelectorAll('.row[data-id]').forEach(e => e.classList.toggle('cur', +e.dataset.id === id)); }
 let shown = '';
 function playerChanged(full) {
-  THEME.follow();
+  THEME.follow(); LOOP.check(); RADIO.more();
   const s = cur(), m = $('#mini'); mark();
-  m.hidden = !s; document.documentElement.style.setProperty('--dock', s ? '128px' : '66px');
+  m.hidden = !s; document.documentElement.style.setProperty('--dock', `calc(${s ? 128 : 66}px*var(--fh))`);
   if (!s) { closeNow(); return; }
   const c = coverOf(s), nm = s.al?.name || s.title;
   const sig = [s.id, P.playing, liked(s.key), !!P.base, P.repeat, P.sleep, full ? Math.random() : 0].join();
@@ -678,7 +679,7 @@ function playerChanged(full) {
   tick();
 }
 const deskBar = (s, c, nm) => { const L = liked(s.key); return `<div class="l"><button class="pa" data-act="lyrics" aria-label="Show what’s playing">${playingArt(s, true)}</button><div class="tx"><button class="cut" ${s.al ? `data-act="go" data-go="album" data-arg="${esc(s.al.k)}"` : 'disabled'}>${esc(ttl(s))}</button><button class="cut" data-act="go" data-go="artist" data-arg="${esc(norm(people(s.artist)[0] || ''))}">${exb(s)}${esc(s.artist)}</button></div><button class="ib ${L ? 'liked' : ''}" data-act="like" aria-pressed="${L}" aria-label="Like">${ico('heart')}</button></div>
-<div class="m"><div class="ct"><button class="ib ${P.base ? 'on' : ''}" data-act="shuffle-mode" aria-pressed="${!!P.base}" aria-label="Shuffle">${ico('shuffle')}</button><button class="ib" data-act="prev" aria-label="Previous">${ico('prev')}</button><button class="pp" data-act="toggle" aria-label="${P.playing ? 'Pause' : 'Play'}">${ico(P.playing ? 'pause' : 'play')}</button><button class="ib" data-act="next" aria-label="Next">${ico('next')}</button><button class="ib ${P.repeat ? 'on' : ''}" data-act="repeat" aria-label="Repeat ${['off', 'all', 'one'][P.repeat]}">${ico('repeat')}${P.repeat === 2 ? '<em>1</em>' : ''}</button></div><div class="sk2"><span id="t0"></span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position in song"><span id="t1"></span></div></div>
+<div class="m"><div class="ct"><button class="ib ${P.base ? 'on' : ''}" data-act="shuffle-mode" aria-pressed="${!!P.base}" aria-label="Shuffle">${ico('shuffle')}</button><button class="ib" data-act="prev" aria-label="Previous">${ico('prev')}</button><button class="pp" data-act="toggle" aria-label="${P.playing ? 'Pause' : 'Play'}">${ico(P.playing ? 'pause' : 'play')}</button><button class="ib" data-act="next" aria-label="Next">${ico('next')}</button><button class="ib ${P.repeat ? 'on' : ''}" data-act="repeat" aria-label="Repeat ${['off', 'all', 'one'][P.repeat]}">${ico('repeat')}${P.repeat === 2 ? '<em>1</em>' : ''}</button></div><div class="sk2"><span id="t0"></span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position in song"><span id="t1"></span>${LOOP.chip()}</div></div>
 <div class="r"><button class="ib ${route().go === 'lyrics' ? 'on' : ''}" data-act="lyrics" aria-label="Lyrics">${ico('mic')}</button><button class="ib" data-act="queue" aria-label="Queue">${ico('queue')}</button><button class="ib ${P.sleep ? 'on' : ''}" data-act="sleep" aria-label="Sleep timer">${ico('moon')}</button>${ico('vol')}<input type="range" id="vol" min="0" max="100" value="${Native.volume() * 100}" style="--v:${Native.volume() * 100}%" aria-label="Volume"></div>`; };
 function drawNow() {
   const s = cur(), n = $('#now'), c = coverOf(s), nm = s.al?.name || s.title, L = liked(s.key);
@@ -688,7 +689,7 @@ function drawNow() {
   const old = n.querySelector('.big .ob'), key = c + LOOK.now + LOOK.spin + vinylFor(s.al), keep = old && n.dataset.cover === key ? old : null; n.dataset.cover = key;
   n.innerHTML = `<div class="hdr"><button class="ib" data-act="close-now" aria-label="Close player">${ico('down')}</button><button class="src cut" ${P.from?.go ? `data-act="open" data-to="${esc(P.from.go)}"` : 'disabled'}>${esc(P.from?.name || s.album)}</button><button class="ib" data-act="now-more" aria-label="More for this song">${ico('more')}</button></div><div class="big">${lyr ? '<div id="lyr" tabindex="0"></div>' : keep ? '' : `<button class="ob" data-act="look-now" aria-label="Change how this looks">${playingArt(s).replace('loading="lazy" ', '')}</button>`}</div>
 <div class="ti"><div><h1 class="cut">${esc(ttl(s))}</h1><button class="ar cut" data-act="go" data-go="artist" data-arg="${esc(norm(people(s.artist)[0] || ''))}">${exb(s)}${esc(s.artist)}</button>${partLine(s)}</div><button class="ib ${L ? 'liked' : ''}" data-act="like" aria-pressed="${L}" aria-label="Like">${ico('heart')}</button></div>
-<div><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position in song"><div class="tm"><span id="t0"></span><span id="t1"></span></div></div>
+<div><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position in song"><div class="tm"><span id="t0"></span>${LOOP.chip()}<span id="t1"></span></div></div>
 <div class="ct"><button class="ib ${P.base ? 'on' : ''}" data-act="shuffle-mode" aria-pressed="${!!P.base}" aria-label="Shuffle">${ico('shuffle')}</button><button class="ib sk" data-act="prev" aria-label="Previous">${ico('prev')}</button><button class="pp" data-act="toggle" aria-label="${P.playing ? 'Pause' : 'Play'}">${ico(P.playing ? 'pause' : 'play')}</button><button class="ib sk" data-act="next" aria-label="Next">${ico('next')}</button><button class="ib ${P.repeat ? 'on' : ''}" data-act="repeat" aria-label="Repeat ${['off', 'all', 'one'][P.repeat]}">${ico('repeat')}${P.repeat === 2 ? '<em>1</em>' : ''}</button></div>
 <div class="ft"><button class="ib ${P.sleep ? 'on' : ''}" data-act="sleep" aria-label="Sleep timer">${ico('moon')}</button><button class="ib ${lyr ? 'on' : ''}" data-act="lyrics" aria-pressed="${lyr}" aria-label="Lyrics">${ico('mic')}</button>${lyr ? `<button class="ib" data-act="card" aria-label="Make a lyric card">${ico('send')}</button><button class="ib" data-act="note-here" aria-label="Add a note here">${ico('pen')}</button><button class="ib" data-act="words" aria-label="Translate lyrics">${ico('globe')}</button>` : ''}<button class="ib" data-act="queue" aria-label="Queue">${ico('queue')}</button></div>`;
   if (lyr) { loadLyrics(); if (ly && LY.key === s.key) $('#lyr').scrollTop = top; } else if (keep) { n.querySelector('.big').append(keep); keep.querySelector('.spin')?.classList.toggle('still', !P.playing); spinClock(); }
@@ -773,12 +774,14 @@ function menu(head, ops) {
 }
 const headOf = (cv, a, b) => `${cv}<div><div class="cut"><b>${esc(a)}</b></div><div class="cut mute">${esc(b)}</div></div>`;
 function songMenu(s, list, i) {
-  const inList = route().go === 'list' && list === 'list' ? DB.lists[route().arg] : null, L = liked(s.key), a = ARTISTS.get(norm(people(s.artist)[0] || ''));
+  const inList = route().go === 'list' && list === 'list' && !DB.lists[route().arg].smart ? DB.lists[route().arg] : null, L = liked(s.key), a = ARTISTS.get(norm(people(s.artist)[0] || ''));
   menu(headOf(cover(coverOf(s), s.al?.name || s.title), s.title, s.artist), [
     ['heart', L ? 'Remove from liked songs' : 'Like', () => like(s)],
     ['plus', 'Add to playlist', () => pickList([s])],
     ['next', 'Play next', () => enqueue([s], true)],
     ['queue', 'Add to queue', () => enqueue([s])],
+    ['radio', 'Start radio', () => RADIO.start([s], s.title)],
+    s === cur() && ['repeat', 'Loop a section', () => setTimeout(LOOP.open)],
     inList && ['x', 'Remove from this playlist', () => { inList.items.splice(inList.items.indexOf(s.key), 1); touch(inList); render(); }],
     s.al && ['lib', 'Go to album', () => go('album', s.al.k)],
     a && ['search', 'Go to artist', () => go('artist', a.k)],
@@ -796,6 +799,8 @@ function refMenu(ref) {
   menu(headOf(x.cover, x.name, plural(x.songs.length, 'song')), [
     ['next', 'Play next', () => enqueue(x.songs, true)],
     ['queue', 'Add to queue', () => enqueue(x.songs)],
+    x.songs.length > 0 && ['radio', 'Start radio', () => RADIO.start(x.songs, x.name)],
+    x.kind === 'list' && DB.lists[x.arg].smart && ['gear', 'Edit rules', () => setTimeout(() => SMART.open(x.arg))],
     (x.kind === 'list' || x.kind === 'liked') && x.songs.length && ['send', 'Send to a friend', () => sendList(x)],
     ['plus', x.kind === 'list' ? 'Add to another playlist' : 'Add to playlist', () => pickList(x.songs, x.kind === 'list' && x.arg)],
     x.kind === 'album' && ['gear', 'Edit details', () => edit(x.songs)],
@@ -838,7 +843,7 @@ function hide(songs, on) {
 const touch = o => { o.u = Date.now(); save(); };
 function like(s) { DB.likes[s.key] = { on: liked(s.key) ? 0 : 1, u: Date.now() }; save(); render(); playerChanged(true); toast(liked(s.key) ? 'Added to liked songs' : 'Removed from liked songs'); }
 function pickList(songs, not) {
-  menu('<h2>Add to playlist</h2>', [['plus', 'New playlist', () => nameList('New playlist', '', 'Create', n => addTo(newList(n), songs))], ...lists().filter(l => l.id !== not).map(l => ['queue', mine(l.name), () => addTo(l.id, songs)])]);
+  menu('<h2>Add to playlist</h2>', [['plus', 'New playlist', () => nameList('New playlist', '', 'Create', n => addTo(newList(n), songs))], ...lists().filter(l => l.id !== not && !l.smart).map(l => ['queue', mine(l.name), () => addTo(l.id, songs)])]);
 }
 function newList(name) { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); DB.lists[id] = { name, items: [], u: Date.now() }; save(); return id; }
 function addTo(id, songs) {
@@ -903,7 +908,7 @@ function after(msg, songs) {
 }
 function openQueue(keep) {
   const y = $('#sheet').scrollTop; if (!cur()) return; const up = P.q.slice(P.i + 1), cap = 300; ROWS.queue = { songs: up };
-  sheet(`<div class="hd"><h2 style="flex:1">Queue</h2>${up.length ? `<button class="btn" data-act="clear-queue">Clear</button>` : ''}</div>${songRow(cur(), 0, 'cur').replace(/<button class="ib".*$/s, '</div>')}<div class="disc">${up.length ? `Next${P.from?.name ? ' from ' + esc(P.from.name) : ''}` : 'Nothing after this song.'}</div><div class="rows" data-sort="queue">${up.slice(0, cap).map((s, i) => songRow(s, i, 'queue', { sort: true }).replace('data-act="song"', 'data-act="unqueue"').replace('#i-more', '#i-x').replace('aria-label="More for', 'aria-label="Remove')).join('')}</div>${up.length > cap ? `<p class="disc">and ${plural(up.length - cap, 'more song')}</p>` : ''}`, 'queue');
+  sheet(`<div class="hd"><h2 style="flex:1">Queue</h2>${up.length ? `<button class="btn" data-act="queue-save">Save</button><button class="btn" data-act="clear-queue">Clear</button>` : ''}</div>${songRow(cur(), 0, 'cur').replace(/<button class="ib".*$/s, '</div>')}<div class="disc">${up.length ? `Next${P.from?.name ? ' from ' + esc(P.from.name) : ''}` : 'Nothing after this song.'}</div><div class="rows" data-sort="queue">${up.slice(0, cap).map((s, i) => songRow(s, i, 'queue', { sort: true }).replace('data-act="song"', 'data-act="unqueue"').replace('#i-more', '#i-x').replace('aria-label="More for', 'aria-label="Remove')).join('')}</div>${up.length > cap ? `<p class="disc">and ${plural(up.length - cap, 'more song')}</p>` : ''}`, 'queue');
   if (keep) $('#sheet').scrollTop = y; mark();
 }
 const fadeText = () => SND.fade ? `${SND.fade / 1000} sec` : 'Off';
@@ -911,7 +916,7 @@ let sharedOk = null;
 function settings() {
   const fs = {}; for (const r of RAW) fs[topFolder(r[1])] = (fs[topFolder(r[1])] || 0) + 1;
   const off = new Set(local.get('foldersOff', []));
-  sheet(`<div class="hd"><h2>Settings</h2></div><button class="op" data-act="langs">${ico('globe')}Language<span class="mute" style="margin-left:auto">${esc(LANGS.list.find(l => l.code === LANG.code)?.name || 'English')}</span></button><button class="op" data-act="themes">${ico('paint')}Theme<span class="mute" style="margin-left:auto">${THEME.name}</span></button><button class="op" data-act="rescan">${ico('search')}Look for new music</button>${DESK ? '' : `<button class="op" data-act="go" data-go="fix">${ico('wand')}Find titles, covers and lyrics</button>`}<button class="op" data-act="go" data-go="recap">${ico('chart')}Your year in music</button><button class="op" data-act="go" data-go="dupes">${ico('twins')}Find duplicates</button><button class="op" data-act="go" data-go="notes">${ico('pen')}Liner notes</button><button class="op" data-act="go" data-go="mosaic">${ico('grid')}Cover made of covers</button><button class="op" data-act="take">${ico('send')}Add something from a friend</button>${hiddenSongs().length ? `<button class="op" data-act="go" data-go="hidden">${ico('hide')}Hidden songs<span class="mute" style="margin-left:auto">${hiddenSongs().length}</span></button>` : ''}${APPLE ? appleFolder() : ''}${DESK || APPLE ? '' : `<div class="disc">Where Runout looks</div><button class="op ${ONLY ? 'on' : ''}" aria-pressed="${ONLY}" data-act="only" data-on="1">${ico('folder')}Only the ${esc(MF())} folder</button><button class="op ${ONLY ? '' : 'on'}" aria-pressed="${!ONLY}" data-act="only">${ico('lib')}All music on this phone</button>`}${Object.keys(fs).length && !DESK && !ONLY ? `<div class="disc">Folders to include</div>${Object.entries(fs).sort((a, b) => b[1] - a[1]).map(([f, n]) => `<label class="ck"><input type="checkbox" data-folder="${esc(f)}" ${off.has(f) ? '' : 'checked'}><span class="cut">${esc(f)}</span><span class="mute" style="flex:none">${plural(n, 'song')}</span></label>`).join('')}` : ''}${DESK ? `<div class="disc">Music folder</div><p style="padding:0 var(--pad) 6px" class="mute">${esc(DESK.folder)}</p><button class="op" data-act="show-folder">${ico('folder')}Open the folder</button>${otherFolder('op')}<button class="op" data-act="folder" data-how="choose">${ico('gear')}Choose another folder</button>` : ''}<div class="disc">Labels</div><label class="ck"><input type="checkbox" data-labels="1" ${local.get('labels', true) ? 'checked' : ''}><span>Explicit and clean labels<small class="mute">Shows E or C under each song. To set one yourself, use Edit details.</small></span></label><div class="disc">Between songs</div><div id="betw">${betweenUI()}</div>${Native.space ? `<div class="disc">3D sound</div><div id="space">${spaceUI()}</div>` : ''}${DESK ? DISCORD.settings() + INST.settings() : ''}<div class="disc">Volume</div><label class="ck"><input type="checkbox" data-snd="even" ${SND.even ? 'checked' : ''}><span>Even volume<small class="mute" id="evn">${evenNote()}</small></span></label><div class="disc">Your likes, playlists and edits</div><p style="padding:0 var(--pad) 10px" class="mute">${sharedOk === false ? 'Saved inside the app only. Runout couldn’t write to the music folder, so these won’t sync.' : DESK ? 'Kept in the Runout folder inside your music, one file per device. Sync the music folder and they go with it.' : `Kept in ${ONLY ? MF() : 'Music'}/Crate as well as in the app. Sync your ${ONLY ? MF() : 'Music'} folder to a computer and they go with it.`}</p>`);
+  sheet(`<div class="hd"><h2>Settings</h2></div><button class="op" data-act="langs">${ico('globe')}Language<span class="mute" style="margin-left:auto">${esc(LANGS.list.find(l => l.code === LANG.code)?.name || 'English')}</span></button><button class="op" data-act="themes">${ico('paint')}Theme<span class="mute" style="margin-left:auto">${THEME.name}</span></button><button class="op" data-act="reading">${ico('letters')}Reading</button><button class="op" data-act="rescan">${ico('search')}Look for new music</button>${DESK ? '' : `<button class="op" data-act="go" data-go="fix">${ico('wand')}Find titles, covers and lyrics</button>`}<button class="op" data-act="go" data-go="recap">${ico('chart')}Your year in music</button><button class="op" data-act="go" data-go="dupes">${ico('twins')}Find duplicates</button><button class="op" data-act="go" data-go="notes">${ico('pen')}Liner notes</button><button class="op" data-act="go" data-go="mosaic">${ico('grid')}Cover made of covers</button><button class="op" data-act="take">${ico('send')}Add something from a friend</button>${hiddenSongs().length ? `<button class="op" data-act="go" data-go="hidden">${ico('hide')}Hidden songs<span class="mute" style="margin-left:auto">${hiddenSongs().length}</span></button>` : ''}${APPLE ? appleFolder() : ''}${DESK || APPLE ? '' : `<div class="disc">Where Runout looks</div><button class="op ${ONLY ? 'on' : ''}" aria-pressed="${ONLY}" data-act="only" data-on="1">${ico('folder')}Only the ${esc(MF())} folder</button><button class="op ${ONLY ? '' : 'on'}" aria-pressed="${!ONLY}" data-act="only">${ico('lib')}All music on this phone</button>`}${Object.keys(fs).length && !DESK && !ONLY ? `<div class="disc">Folders to include</div>${Object.entries(fs).sort((a, b) => b[1] - a[1]).map(([f, n]) => `<label class="ck"><input type="checkbox" data-folder="${esc(f)}" ${off.has(f) ? '' : 'checked'}><span class="cut">${esc(f)}</span><span class="mute" style="flex:none">${plural(n, 'song')}</span></label>`).join('')}` : ''}${DESK ? `<div class="disc">Music folder</div><p style="padding:0 var(--pad) 6px" class="mute">${esc(DESK.folder)}</p><button class="op" data-act="show-folder">${ico('folder')}Open the folder</button>${otherFolder('op')}<button class="op" data-act="folder" data-how="choose">${ico('gear')}Choose another folder</button>` : ''}<div class="disc">Labels</div><label class="ck"><input type="checkbox" data-labels="1" ${local.get('labels', true) ? 'checked' : ''}><span>Explicit and clean labels<small class="mute">Shows E or C under each song. To set one yourself, use Edit details.</small></span></label><div class="disc">Between songs</div><div id="betw">${betweenUI()}</div>${Native.space ? `<div class="disc">3D sound</div><div id="space">${spaceUI()}</div>` : ''}${DESK ? DISCORD.settings() + INST.settings() : ''}${DESK?.linux ? `<div class="disc">Waybar</div><button class="op" data-act="waybar">${ico('lib')}Show in Waybar</button>` : ''}<div class="disc">Volume</div><label class="ck"><input type="checkbox" data-snd="even" ${SND.even ? 'checked' : ''}><span>Even volume<small class="mute" id="evn">${evenNote()}</small></span></label><div class="disc">Your likes, playlists and edits</div><p style="padding:0 var(--pad) 10px" class="mute">${sharedOk === false ? 'Saved inside the app only. Runout couldn’t write to the music folder, so these won’t sync.' : DESK ? 'Kept in the Runout folder inside your music, one file per device. Sync the music folder and they go with it.' : `Kept in ${ONLY ? MF() : 'Music'}/Crate as well as in the app. Sync your ${ONLY ? MF() : 'Music'} folder to a computer and they go with it.`}</p>${UPDATE.row()}`);
 }
 
 /* ---------- choosing covers ----------
@@ -1153,7 +1158,8 @@ const ACT = {
   'look-lib': () => menu('<h2>Show albums as</h2>', Object.entries(LOOKS).map(([k, [n, i]]) => [i, n, () => { LOOK.lib = k; local.set('look', LOOK); render(); }, k === LOOK.lib])),
   'look-now': () => menu('<h2>Show what’s playing as</h2>', [...Object.entries(LOOKS).map(([k, [n, i]]) => [i, n.replace(/s$/, ''), () => setLook({ now: k }), k === LOOK.now]), ['repeat', LOOK.spin ? 'Stop the spinning' : 'Spin while playing', () => setLook(LOOK.spin ? { spin: false } : { spin: true, now: turns(LOOK.now) ? LOOK.now : 'vinyl' })], ['pen', 'Vinyl design', () => openVinyls(cur()?.al)]]),
   'color-pick': d => { CO.c = d.c; CO.hsl = toHsl(d.c); drawColor(); }, 'color-save': () => saveColor(CO.c), 'color-auto': () => saveColor(''),
-  'new-list': () => nameList('New playlist', '', 'Create', n => go('list', newList(n))),
+  'new-list': () => { nameList('New playlist', '', 'Create', n => go('list', newList(n))); $('#sheet form').insertAdjacentHTML('beforeend', `<button type="button" class="btn" data-act="new-smart">${ico('bolt')}Make a smart playlist instead</button>`); },
+  'smart-edit': d => SMART.open(d.id), 'queue-save': () => { const L = P.q.slice(Math.max(0, P.i)); nameList('Save as a playlist', P.from?.radio ? P.from.name : '', 'Save', n => { const id = newList(n); DB.lists[id].items = [...new Set(L.map(s => s.key))]; touch(DB.lists[id]); go('list', id); }); },
   op: d => { const f = sheetActs[d.i][2], h = $('#sheet').innerHTML; f(); if ($('#sheet').innerHTML === h) closeSheet(); },
   'clean-go': () => {
     const q = $('#cq')?.checked, songs = CLN.L.filter(r => r.to && (!r.q || q)).map(r => r.to), no = CLN.L.length - songs.length; if (!songs.length) return toast('No clean songs to put in it yet');
@@ -1226,7 +1232,7 @@ window.app = {
     await refresh(true); save(true); render();
     toast(ONLY ? tt`Showing only ${MF()}` : 'Showing all music on this phone');
   },
-  saved(ok) { sharedOk = ok; },
+  saved(ok) { sharedOk = ok; }, update: d => UPDATE.said(d),
   played() { if (!document.hidden) takePlays(); },
   flat() { SND.space = 'off'; local.set('sound', SND); if ($('#space')) $('#space').innerHTML = spaceUI(); toast('3D sound doesn’t work on this computer, so it’s off'); },
   failed(t) { toast(t ? tt`Couldn’t play ${t}` : 'Couldn’t play that file'); },
@@ -1241,5 +1247,5 @@ window.app = {
   const base = local.get('base', null); if (base && P.q.length) { const m = new Map(P.q.map(s => [s.id, s])); P.base = base.map(i => m.get(i)).filter(Boolean); }
   booted = true;
   render(); app.state({ i: st.i ?? -1, playing: !!st.playing, pos: st.pos || 0, dur: st.dur || 0, repeat: st.repeat || 0, sleep: st.sleep || 0 });
-  skipCrashed(); setSound({}); if (Native.space && SND.space && SND.space !== 'off') Native.space(SND.space); takePlays(); findOffer(); takeShared(); THEME.follow(); firstLang();
+  send('loop', ''); skipCrashed(); setSound({}); if (Native.space && SND.space && SND.space !== 'off') Native.space(SND.space); takePlays(); findOffer(); takeShared(); THEME.follow(); firstLang(); UPDATE.wake();
 })();

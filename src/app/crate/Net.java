@@ -11,7 +11,7 @@ import java.net.URL;
 
 /**
  * The only way out to the internet, and only to these: Deezer or LRCLIB when the page looks something up, and when a language is
- * picked, this project's own page on GitHub and the files Mozilla keeps for translating.
+ * picked, this project's own page on GitHub and the files Mozilla keeps for translating. Updater asks GitHub about new versions.
  * Reads as one line, the status or 0 for no answer, then the text; for a picture, the name it was put away under.
  * Nothing is sent until the first read, which happens on a thread of its own and so holds up nothing else.
  */
@@ -26,7 +26,7 @@ final class Net extends InputStream {
     static boolean allowed(URL u, boolean picture) {
         String h = u.getHost().toLowerCase(java.util.Locale.ROOT);
         if (!u.getProtocol().equals("https") || u.getPort() != -1 || u.getUserInfo() != null) return false;
-        return picture ? h.endsWith(".dzcdn.net") || h.endsWith(".deezer.com") : h.equals("api.deezer.com") || h.equals("lrclib.net") || h.equals("raw.githubusercontent.com") && u.getPath().startsWith("/amejobo/runout/main/languages/");
+        return picture ? h.endsWith(".dzcdn.net") || h.endsWith(".deezer.com") : h.equals("api.deezer.com") || h.equals("lrclib.net") || h.equals("raw.githubusercontent.com") && u.getPath().startsWith("/amejobo/runout/main/languages/") || u.toString().equals("https://api.github.com/repos/amejobo/runout/releases/latest");
     }
 
     /** A large file, handed over as it comes in rather than held here. Null when there is none to be had. */

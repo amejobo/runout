@@ -161,6 +161,20 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
         main.postDelayed(this, fade > 0 || auto ? 200 : 1000);
     }};
 
+    // One part of a song, over and over
+    private long loopId; private int loopA, loopB;
+    private boolean looping() { return loopB > 0 && item(index).optLong("i") == loopId; }
+    private final Runnable around = new Runnable() { @Override public void run() {
+        main.removeCallbacks(this);
+        if (!looping()) { loopB = 0; return; }
+        int left = 250;
+        if (wantPlay && ready) {
+            int d = cur.getDuration(), end = d > 0 ? Math.min(loopB, d - 200) : loopB, p = pos();
+            if (p >= end) { cur.seekTo(loopA); push(); } else left = Math.min(250, Math.max(8, end - p));
+        }
+        main.postDelayed(this, left);
+    }};
+
     private final Runnable ramp = new Runnable() { @Override public void run() {
         if (!fading) return;
         double t = (android.os.SystemClock.uptimeMillis() - fadeAt) / (double) fadeLen;
@@ -272,6 +286,13 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
             else if (cmd.equals("prev")) back();
             else if (cmd.equals("jump")) { failures = 0; start(Integer.parseInt(arg), 0, true); }
             else if (cmd.equals("seek")) seek(Integer.parseInt(arg));
+            else if (cmd.equals("loop")) {
+                JSONObject o = arg.isEmpty() ? null : new JSONObject(arg);
+                loopId = o == null ? 0 : o.getLong("i"); loopA = o == null ? 0 : o.getInt("a"); loopB = o == null ? 0 : o.getInt("b");
+                main.removeCallbacks(begin); due = false;
+                if (fading && loopB > 0) endFade();
+                armNext(); main.removeCallbacks(around); if (loopB > 0) main.post(around);
+            }
             else if (cmd.equals("repeat")) { repeat = Integer.parseInt(arg); armNext(); remember(); push(); }
             else if (cmd.equals("set")) {
                 JSONObject o = new JSONObject(arg);
@@ -353,7 +374,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
     /** The song after this one is opened early and handed to the current player, so albums play without gaps. */
     private void armNext() {
         dropNext();
-        if (cur == null || !ready) return;
+        if (cur == null || !ready || looping()) return;
         int n = repeat == ONE ? index : index + 1 < queue.length() ? index + 1 : repeat == ALL ? 0 : -1;
         if (n < 0) return;
         try {
@@ -377,6 +398,7 @@ public class Player extends Service implements AudioManager.OnAudioFocusChangeLi
     }
 
     private void ended() {
+        if (looping()) { start(index, loopA, true); return; }
         if (next != null && nextReady) {
             MediaPlayer done = cur; boolean started = chained;
             if (fading) endFade();

@@ -11,6 +11,7 @@
     player: (c, v) => { say('player', c, v); }, save: j => { say('save', j); }, rescan: () => { say('rescan'); },
     own: (n, t, m) => { say('own', n, t, m); }, shareText: t => { say('shareText', t); },
     addCover: b => say('addCover', b), keepCovers: n => say('keepCovers', n), saveLyrics: (k, j) => say('saveLyrics', k, j), savePicture: (b, n) => { say('savePicture', b, n); },
+    openPage: u => say('open', u),
     askPermission() {}, openSettings() {}, only() {}
   };
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { await say('copy', t); } } });

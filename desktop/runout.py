@@ -4,6 +4,8 @@
   runout.py install   put Runout in ~/Applications (macOS) or the app menu (Linux), then open it
   runout.py open      open it, starting it if needed
   runout.py start     start it without opening a window (what the Mac app does)
+  runout.py do X      toggle, next, prev or like, for keyboard shortcuts and bars
+  runout.py waybar    what's playing, for Waybar; --lyrics for the words, --setup for what to put in its config
   runout.py serve     run in the foreground (what "open" starts, and what the Windows app does)
 """
 import base64, hashlib, json, mimetypes, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, unicodedata
@@ -18,8 +20,10 @@ import mutagen  # noqa: E402
 import lookup  # noqa: E402
 import instrumental  # noqa: E402
 import presence  # noqa: E402
+import update  # noqa: E402
+import bar  # noqa: E402
 
-VERSION = "2.9"
+VERSION = "3.0"
 MAC = sys.platform == "darwin"
 WIN = sys.platform == "win32"
 HOME = Path.home()
@@ -28,6 +32,7 @@ CACHE = DATA / "cache"
 os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", "")] + ([str(HERE.parent / "tools")] if WIN else ["/opt/homebrew/bin", "/usr/local/bin"]))  # apps don't get the terminal's PATH
 PORT = int(os.environ.get("CRATE_PORT", 47113))
 LANG_AT = tuple(x for x in os.environ.get("CRATE_LANGS", "").split() if x)  # the tests' stand-ins
+RELEASE = "https://api.github.com/repos/amejobo/runout/releases/latest"
 AUDIO = {".mp3", ".m4a", ".aac", ".flac", ".ogg", ".oga", ".opus", ".wav", ".aiff", ".aif", ".mka"}
 TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".flac": "audio/flac", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg", ".wav": "audio/wav", ".mka": "audio/x-matroska"}
 nfc = lambda s: unicodedata.normalize("NFC", s)
@@ -406,6 +411,8 @@ class App:
         self.save_lock = threading.Lock()
         self.discord = presence.Presence(self, lookup.cover_url, log)
         self.inst = instrumental.Instrumentals(self, DATA, CACHE, run, art)
+        self.update = update.Update(DATA, instrumental.Net, log)
+        self.now, self.now_rev, self.asked = None, 0, []  # what's playing, and what a shortcut or bar asked for
 
     log = staticmethod(log)
     peek = staticmethod(lambda p: mutagen.File(str(p)))
@@ -460,6 +467,28 @@ class App:
         with self.bell:
             self.rev += 1
             self.bell.notify_all()
+
+    def playing(self, d):
+        with self.bell:
+            self.now = d
+            self.now_rev += 1
+            self.bell.notify_all()
+
+    def ask(self, what):
+        """Passes a command to the window. False if none is open."""
+        with self.bell:
+            if self.clients <= 0:
+                return False
+            self.asked.append(what)
+            self.bell.notify_all()
+            return True
+
+    def wait_now(self, rev, wait):
+        end = time.time() + wait
+        with self.bell:
+            while self.now_rev == rev and time.time() < end:
+                self.bell.wait(max(.01, end - time.time()))
+            return {"rev": self.now_rev, "now": self.now if self.clients > 0 else None}
 
     def watch(self):
         while True:
@@ -614,6 +643,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(json.dumps(self.app.inst.state()))
             if p == "/api/discord":
                 return self.reply(json.dumps(self.app.discord.status()))
+            if p == "/api/update":
+                return self.reply(json.dumps(self.app.update.now))
+            if p == "/api/now":
+                q = parse_qs(urlsplit(self.path).query)
+                return self.reply(json.dumps(self.app.wait_now(int(q.get("rev", ["-1"])[0]), min(25, max(0, float(q.get("wait", ["0"])[0]))))))
+            if p == "/api/waybar":
+                return self.reply(json.dumps(bar.setup(sys.executable, HERE / "runout.py")))
             m = re.fullmatch(r"/art/(c[0-9a-f]{16})", p)
             if m:
                 data = self.app.found_cover(m.group(1))
@@ -634,7 +670,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def fetched(self, url, big):
         """Passes on a file from the two places languages come from, and nowhere else."""
-        homes = LANG_AT if LANG_AT else ("https://firefox-settings-attachments.cdn.mozilla.net/",) if big else ("https://raw.githubusercontent.com/amejobo/runout/main/languages/",)
+        homes = LANG_AT if LANG_AT else ("https://firefox-settings-attachments.cdn.mozilla.net/",) if big else ("https://raw.githubusercontent.com/amejobo/runout/main/languages/", RELEASE)
         if not url.startswith(tuple(homes)) or ".." in url:
             return self.reply("" if big else "404\n", "text/plain", 404 if big else 200)
         try:
@@ -660,7 +696,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply("Not found", "text/plain", 404)
         body = f.read_bytes()
         if name == "index.html":
-            info = {"device": self.app.cfg.device, "folder": str(self.app.cfg.folder or ""), "label": "Mac" if MAC else "Windows PC" if WIN else socket.gethostname().split(".")[0], "suggest": str(suggest()) if WIN else str(suggest()).replace(str(HOME), "~"), "other": suggest().is_dir() and suggest() != self.app.cfg.folder, "mac": MAC, "win": WIN}
+            info = {"device": self.app.cfg.device, "folder": str(self.app.cfg.folder or ""), "label": "Mac" if MAC else "Windows PC" if WIN else socket.gethostname().split(".")[0], "suggest": str(suggest()) if WIN else str(suggest()).replace(str(HOME), "~"), "other": suggest().is_dir() and suggest() != self.app.cfg.folder, "mac": MAC, "win": WIN, "linux": not MAC and not WIN}
             body = body.replace(b"/*INFO*/", ("window.DESKTOP=" + json.dumps(info).replace("<", "\\u003c")).encode("utf-8"))
         kind = {".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json"}.get(f.suffix) or mimetypes.guess_type(name)[0] or "application/octet-stream"
         self.reply(body, kind, 200, "no-cache")
@@ -736,19 +772,23 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         with a.bell:
             a.clients += 1
-            seen = a.rev
+            seen, heard = a.rev, len(a.asked)
         try:
             self.wfile.write(b": hi\n\n")
             while True:
                 with a.bell:
-                    if a.rev == seen:
+                    if a.rev == seen and len(a.asked) == heard:
                         a.bell.wait(5)
-                    news, seen = a.rev != seen, a.rev
+                    news, seen, todo, heard = a.rev != seen, a.rev, a.asked[heard:], len(a.asked)
+                for x in todo:
+                    self.wfile.write(b"event: do\ndata: " + x.encode("ascii") + b"\n\n")
                 self.wfile.write(b"data: changed\n\n" if news else b": still here\n\n")
         finally:
             with a.bell:
                 a.clients -= 1
                 a.last_client = time.time()
+                a.now_rev += 1
+                a.bell.notify_all()
 
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -772,6 +812,17 @@ class Handler(BaseHTTPRequestHandler):
             if a.job:
                 a.job.stop = True
             return self.reply("true")
+        if p == "/api/now":
+            a.playing(json.loads(body))
+            return self.reply("true")
+        if p == "/api/do":
+            return self.reply(json.dumps(body in ("toggle", "next", "prev", "like") and a.ask(body)))
+        if p == "/api/update":
+            try:
+                a.update.start(json.loads(body))
+                return self.reply("true")
+            except (ValueError, TypeError):
+                return self.reply("false")
         if p == "/api/discord":
             a.discord.tell(json.loads(body))
             return self.reply("true")
@@ -941,6 +992,31 @@ def open_app():
     subprocess.call(["xdg-open", url])
 
 
+def do():
+    """One command to the window that's open. With none open, playing opens it."""
+    what = sys.argv[2] if len(sys.argv) > 2 else ""
+    try:
+        with urlopen(Request("http://127.0.0.1:%d/api/do" % PORT, data=what.encode("utf-8"), headers={"X-Crate": "1"}), timeout=3) as r:
+            if json.loads(r.read().decode("utf-8")):
+                return
+    except OSError:
+        pass
+    if what == "toggle":
+        return open_app()
+    sys.exit("Runout isn't open" if what in ("next", "prev", "like") else __doc__)
+
+
+def waybar():
+    if "--setup" in sys.argv:
+        s = bar.setup(sys.executable, HERE / "runout.py")
+        print("In ~/.config/waybar/config.jsonc, add \"custom/runout\" to one of the module lists, and this at the top level:\n\n%s\n\nIn ~/.config/waybar/style.css:\n\n%s" % (s["config"], s["css"]))
+        return
+    try:
+        bar.run(PORT, "--lyrics" in sys.argv)
+    except (KeyboardInterrupt, BrokenPipeError):
+        pass
+
+
 def window_python():
     """A Python that can show Runout's own window on Linux. The system's usually can when another can't."""
     for py in (sys.executable, "/usr/bin/python3", "/usr/bin/python3.12"):
@@ -1019,6 +1095,10 @@ def install():
         shutil.copyfile(str(dest / "web/icon.png"), str(icons / "app.crate.Crate.png"))
         (d / "app.crate.Crate.desktop").write_text('[Desktop Entry]\nType=Application\nName=Runout\nComment=Play your own music\nExec="%s" "%s" open\nIcon=app.crate.Crate\nStartupWMClass=app.crate.Crate\nCategories=AudioVideo;Audio;Player;\nKeywords=music;songs;player;\n' % (py, dest / "runout.py"))
         print("Installed Runout in your app menu")
+        if os.environ.get("CRATE_UPDATE"):  # the old window is still up, showing the old page
+            retire()
+            subprocess.call(["pkill", "-f", "window.py %d " % PORT])
+            time.sleep(1)
         if not window_python():
             print("To give Runout its own window, install what it needs and run this again. Until then it opens in your browser.")
             print("  " + next((c for t, c in NEEDS.items() if shutil.which(t)), "PyGObject, GTK 4 and WebKitGTK 6.0"))
@@ -1027,4 +1107,4 @@ def install():
 
 
 if __name__ == "__main__":
-    {"install": install, "open": open_app, "start": start, "serve": serve}.get(sys.argv[1] if len(sys.argv) > 1 else "open", lambda: sys.exit(__doc__))()
+    {"install": install, "open": open_app, "start": start, "serve": serve, "do": do, "waybar": waybar}.get(sys.argv[1] if len(sys.argv) > 1 else "open", lambda: sys.exit(__doc__))()

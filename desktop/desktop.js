@@ -12,7 +12,9 @@
   resumeAt = pos;
   const hard = new Set(); // songs this browser can't play as they are; asked for again as FLAC
   const url = n => '/audio/' + q[n].i + (hard.has(q[n].i) ? '?convert' : '');
-  const after = () => repeat === 2 ? i : i + 1 < q.length ? i + 1 : repeat === 1 ? 0 : -1;
+  let loop = null, loopTimer = 0; // one part of a song, over and over: { i: its id, a, b }
+  const looping = () => loop && q[i]?.i === loop.i;
+  const after = () => looping() || repeat === 2 ? i : i + 1 < q.length ? i + 1 : repeat === 1 ? 0 : -1;
   const at = () => A.src ? (A.readyState ? A.currentTime * 1000 : resumeAt) : resumeAt;
   const state = () => ({ i, id: q[i]?.i || 0, playing: want, pos: at(), dur: A.src && isFinite(A.duration) ? A.duration * 1000 : 0, repeat, sleep: sleepAt });
   const gain = n => even ? Math.min(1, q[n]?.g ?? 1) : 1;
@@ -61,11 +63,16 @@
   function push() { window.app?.state(state()); media(); }
   function start(n, from, play) {
     if (!q[n]) return;
+    if (loop) q[n].i !== loop.i ? setLoop(null) : from = Math.max(loop.a, from >= loop.b ? 0 : from);
     clearTimeout(due); due = 0; endBlend(); A.pause(); if (spot && kind === 'off') unwire(); i = n; counted = false; resumeAt = from; want = play; armed = -1;
     A.src = url(n);
     if (from) A.addEventListener('loadedmetadata', function f() { A.removeEventListener('loadedmetadata', f); A.currentTime = from / 1000; });
     loud(); if (play) { go(); handOff(); }
     keep(); push();
+  }
+  function setLoop(o) {
+    loop = o; clearInterval(loopTimer); armed = -1; if (!o) return; if (blendAt) endBlend(); clearTimeout(due); due = 0;
+    loopTimer = setInterval(() => { if (!looping()) return setLoop(null); if (!want || A.seeking || !A.readyState) return; const d = A.duration * 1000, end = Math.min(loop.b, isFinite(d) ? d - 120 : loop.b); if (A.currentTime * 1000 >= end) { A.currentTime = loop.a / 1000; push(); } }, 20);
   }
   function go() { const a = A; want = true; chan.postMessage('playing'); a.play().catch(e => { if (a === A && e.name === 'NotAllowedError') { want = false; push(); } }); }
   function arm() { if (blendAt) return; const n = after(); if (n < 0) { armed = -1; return; } if (armed === n && B.src.endsWith(url(n))) return; armed = n; B.src = url(n); B.load(); }
@@ -126,6 +133,7 @@
   const cmds = {
     play(v) { const o = JSON.parse(v); q = o.q; set('mac-q', q); fails = 0; start(o.i, o.at || 0, true); },
     queue(v) { const o = JSON.parse(v); q = o.q; i = o.i; set('mac-q', q); armed = -1; if (i < 0) { A.pause(); A.removeAttribute('src'); want = false; } keep(); push(); },
+    loop(v) { setLoop(v ? JSON.parse(v) : null); },
     toggle() { if (want) { want = false; endBlend(); A.pause(); keep(); push(); handOff(); } else if (!A.src || A.error) start(Math.max(0, i), resumeAt, true); else { go(); push(); } },
     next() { const n = i + 1 < q.length ? i + 1 : repeat === 1 ? 0 : -1; if (n >= 0) { fails = 0; start(n, 0, true); } },
     prev() { at() > 3000 || i <= 0 ? cmds.seek(0) : start(i - 1, 0, true); },
@@ -165,7 +173,12 @@
   chan.onmessage = e => { if (e.data === 'saved') app.resumed(); else if (want) cmds.toggle(); }; // a second window: one plays at a time
   const ev = new EventSource('/api/events'); let lost = false;
   ev.onmessage = () => window.app?.resumed();
-  ev.onopen = () => { if (lost) { lost = false; window.app?.resumed(); } };
+  ev.onopen = () => { lost = false; const look = () => typeof booted !== 'undefined' && booted ? window.app.resumed() : setTimeout(look, 200); look(); }; // the first time too: the folder may have changed before we were listening
   ev.onerror = () => { lost = true; };
+  ev.addEventListener('do', e => { if (cur()) ({ toggle: () => ACT.toggle(), next: () => ACT.next(), prev: () => ACT.prev(), like: () => like(cur()) })[e.data]?.(); }); // a shortcut or a bar asked
+  let said = ''; if (DESKTOP.linux) setInterval(() => { // what a bar shows
+    if (typeof booted === 'undefined' || !booted) return; const s = cur(), start = Math.round((Date.now() - nowPos()) / 250) * 250, n = s ? { key: s.key, title: s.title, artist: s.artist === 'Unknown artist' ? '' : s.artist, album: s.album || '', playing: P.playing, liked: liked(s.key), dur: P.dur || s.dur } : {};
+    const sig = JSON.stringify(n); if (sig === said.sig && (!P.playing || Math.abs(start - said.start) < 700)) return; said = { sig, start }; post('/api/now', JSON.stringify({ ...n, start }));
+  }, 400);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) window.app?.resumed(); });
 })();

@@ -15,6 +15,12 @@ A music player for the files you already own. No account, ads or subscription (i
 - **Instrumentals:** on a computer, make a copy of a song without the singing. There are two ways: Standard, and Heavy mix for heavier songs. The original is never touched, and the copy syncs to your phone. You may still hear a little of the voice.
 - **Vinyl designs:** splatter, marble, contour lines, leaves, your own drawing or picture, for one album or all of them.
 - **Lyrics and notes:** pin a note to a song, an album or a single line. It comes up when the song gets there. Android has a widget for them.
+- **Smart playlists:** they fill themselves from rules, like "liked, and not played in 90 days".
+- **Song radio:** start from any song, album or playlist, and Runout lines up others from your library that go with it.
+- **Loop a section:** repeat just the part you love, or one line of the lyrics.
+- **Easier reading:** bigger text, high contrast, and letters made for low vision or dyslexia.
+- **Updates:** Runout tells you when there's a new version, and installs it when you say so (on an iPhone it only tells you).
+- **Waybar and shortcuts:** on Linux, show the song or its lyrics in your bar. [Here's how](docs/waybar.md).
 - **Themes:** Runout's own dark look, a light one, one made from album covers that changes with the song (or stays with an album you pick), or your own two colors.
 - **Lyrics in your language:** open a song's lyrics and choose **Translate** to see the meaning under each line. It works on your own device in about 55 languages, after one download for each pair (20 to 60 MB). It's an automatic translation, so expect mistakes, mostly with slang.
 - **Languages:** Runout asks which one you want the first time it opens, and you can change it in Settings. So far: Deutsch, English, Español, Français, Português (Brasil), 日本語 and 한국어. More are on the way, and [you can help](languages/README.md).
@@ -119,11 +125,11 @@ In Runout on the phone, open **Settings** and choose **Only the Runout Music fol
 ## Titles, covers, photos and lyrics
 **Find titles, covers and lyrics** (and genres) looks songs up in Deezer's catalog and on [LRCLIB](https://lrclib.net), and shows you each
 suggested title and cover before using it. Artist photos and the track lists of long files are looked up in Deezer's catalog too, when you ask. It sends the song's title, artist, album and length. Your audio files are never changed.
-It's on the home screen on a computer, and under **Settings** on a phone. Runout goes online only when you ask it to: to look things up, and on a computer to download what it needs for your first instrumental (about 100 to 240 MB, from PyPI and Hugging Face, removable in Settings). A language for the app comes from this project on GitHub, and one for lyrics comes from Mozilla. Lyrics are translated on your own device. Your music is never sent anywhere. If you turn on Discord, the song's title, artist and album go to the Discord app on your computer, which shows them on your profile; its cover is only looked up on Deezer if you ask for it. The phone apps can't reach anything but Deezer, LRCLIB, this project's languages and Mozilla's. Runout isn't affiliated with Deezer, LRCLIB, Mozilla or Discord.
+It's on the home screen on a computer, and under **Settings** on a phone. Once a day Runout asks GitHub if there's a new version; you can turn that off in Settings. Other than that it goes online only when you ask it to: to look things up, and on a computer to download what it needs for your first instrumental (about 100 to 240 MB, from PyPI and Hugging Face, removable in Settings). A language for the app comes from this project on GitHub, and one for lyrics comes from Mozilla. Lyrics are translated on your own device. Your music is never sent anywhere. If you turn on Discord, the song's title, artist and album go to the Discord app on your computer, which shows them on your profile; its cover is only looked up on Deezer if you ask for it. The phone apps can't reach anything but Deezer, LRCLIB, Mozilla's languages and this project on GitHub. Runout isn't affiliated with Deezer, LRCLIB, Mozilla or Discord.
 
 ## More
 - [How it works, and how to build it](docs/how-it-works.md)
-- **Update:** install the new version the same way. Your library stays.
+- **Update:** from 3.0 on, Runout offers new versions itself. Before that, install the new one the same way. Your library stays.
 - **Older name:** until 2.2 this app was called Crate, so its data folders and app id still say `crate`. That keeps updates and syncing working.
 - **Remove it from a Mac:** delete `~/Applications/Runout.app` and `~/Library/Application Support/Crate`.
 - **Remove it from Windows:** uninstall it in Settings, under Apps, then delete `%LOCALAPPDATA%\Runout`.
@@ -132,4 +138,4 @@ It's on the home screen on a computer, and under **Settings** on a phone. Runout
 ## License
 GPL-3.0-or-later. The computer downloads include [mutagen](https://github.com/quodlibet/mutagen) (GPL-2.0-or-later). Lyrics are translated by
 [Bergamot](https://github.com/browsermt/bergamot-translator), the engine Firefox uses, with [Mozilla's models](https://github.com/mozilla/firefox-translations-models) (both MPL-2.0). The fonts, Bricolage
-Grotesque and Instrument Sans, are under the SIL Open Font License.
+Grotesque, Instrument Sans, [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) and [OpenDyslexic](https://opendyslexic.org), are under the SIL Open Font License.

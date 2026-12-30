@@ -42,6 +42,7 @@ Name: "{userdesktop}\Runout"; Filename: "{app}\Runout.exe"; AppUserModelID: "app
 [Run]
 Filename: "{tmp}\WebView2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Installing Microsoft WebView2..."; Check: NeedsWebView2
 Filename: "{app}\Runout.exe"; Description: "Open Runout"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Runout.exe"; Flags: nowait; Check: Relaunch
 
 [UninstallRun]
 Filename: "{app}\Runout.exe"; Parameters: "--quit"; RunOnceId: "Quit"
@@ -54,6 +55,11 @@ function Has(Root: Integer; Key: String): Boolean;
 var V: String;
 begin
   Result := RegQueryStringValue(Root, Key + '\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) and (V <> '') and (V <> '0.0.0.0');
+end;
+
+function Relaunch: Boolean;  // Runout updated itself: open it again
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
 end;
 
 function NeedsWebView2: Boolean;

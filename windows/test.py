@@ -40,7 +40,7 @@ def song(rel,title,n,secs=8,extra=()):
   p=M/rel; p.parent.mkdir(parents=True,exist_ok=True); c=[FF,'-v','error','-y','-f','lavfi','-i',f'sine=frequency={220+n*40}:duration={secs}',*extra]
   for k,v in dict(title=title,artist='Niquél & Sons',album='Every Format',track=n).items(): c+=['-metadata',f'{k}={v}']
   subprocess.run(c+[str(p)],check=True)
-env=dict(os.environ,RUNOUT_DEBUG_PORT='9333')
+env=dict(os.environ,RUNOUT_DEBUG_PORT='9333',CRATE_RELEASES='http://127.0.0.1:49555/dl/')
 def launch(): subprocess.Popen([str(EXE)],env=env)
 launch(); ok('server starts',until(hello,40)); 
 with sync_playwright() as pw:
@@ -131,6 +131,16 @@ with sync_playwright() as pw:
   try: b.close()
   except Exception: pass
   launch(); b,pg=attach(); pg.wait_for_function('SONGS.length==8',timeout=20000); ok('remembers the library, and where you were',pg.evaluate('!!cur()&&lists().some(l=>l.name=="Tést list")'))
+  # updating itself, from a stand-in release that is really this same version
+  import hashlib, threading; from http.server import BaseHTTPRequestHandler, HTTPServer; E=(W/'out/Runout-Setup.exe').read_bytes()
+  class F(BaseHTTPRequestHandler):
+    def log_message(*a): pass
+    def do_GET(s): s.send_response(200); s.send_header('Content-Length',str(len(E))); s.end_headers(); s.wfile.write(E)
+  threading.Thread(target=HTTPServer(('127.0.0.1',49555),F).serve_forever,daemon=True).start(); pid=lambda:subprocess.run(['powershell','-NoProfile','-c','(Get-Process Runout -ErrorAction SilentlyContinue).Id'],capture_output=True,text=True).stdout.split(); was=pid(); ok('refuses an update from elsewhere',pg.evaluate("fetch('/api/update',{method:'POST',headers:{'X-Crate':'1'},body:JSON.stringify({name:'Runout-Setup.exe',url:'https://example.com/x',sha:'0'.repeat(64),size:9})}).then(r=>r.json())") is False)
+  ok('starts an update',pg.evaluate("d=>fetch('/api/update',{method:'POST',headers:{'X-Crate':'1'},body:JSON.stringify(d)}).then(r=>r.json())",dict(name='Runout-Setup.exe',url='http://127.0.0.1:49555/dl/x.exe',sha=hashlib.sha256(E).hexdigest(),size=len(E)))); ok('updates itself and opens again',until(lambda:pid() and pid()!=was and hello(),120),(was,pid(),hello()))
+  try: b.close()
+  except Exception: pass
+  b,pg=attach(); pg.wait_for_function('SONGS.length==8',timeout=30000); ok('with the library still there',True)
   ok('updates while it is open',install()==0 and not running('Runout.exe')); ok('and keeps the library',(DATA/'library.json').exists())
   subprocess.run([str(EXE),'--quit']); ok('asking a closed app to quit is fine',not running('Runout.exe'))
 u=next(APP.glob('unins*.exe')); launch(); until(hello,30); subprocess.run([str(u),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART']); ok('uninstalls, even while open',until(lambda:not EXE.exists() and not running('Runout.exe'),60)); ok('and leaves your music and library',len(list((M/'F').iterdir()))==8 and (DATA/'library.json').exists())

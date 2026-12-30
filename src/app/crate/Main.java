@@ -245,6 +245,9 @@ public class Main extends Activity {
             Store.prefs(Main.this).edit().putInt("bar", a).putInt("foot", b).putBoolean("pale", pale).apply();
             runOnUiThread(new Runnable() { @Override public void run() { if (mine != null) frame(mine, a, b, pale); } });
         }
+        @JavascriptInterface public void update(final String url, final String sha, final int size) {
+            new Thread(new Runnable() { @Override public void run() { Updater.fetch(Main.this, url, sha, size); } }).start(); // not on io: saving mustn't wait for a download
+        }
         @JavascriptInterface public String musicFolder() { return Library.own(); }
         @JavascriptInterface public String takeIncoming() { String t = incoming; incoming = ""; return t; }
         @JavascriptInterface public void widget(final String json) { io.execute(new Runnable() { @Override public void run() { NoteWidget.set(Main.this, json); } }); }

@@ -5,6 +5,7 @@
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.WAKE_LOCK"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
   <application android:label="Runout" android:icon="@mipmap/icon" android:theme="@style/App" android:allowBackup="true" android:hardwareAccelerated="true">
     <!-- the web view shows only our own page, and has nothing to report to anyone -->
     <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true"/>
@@ -27,6 +28,7 @@
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/note_widget"/>
     </receiver>
+    <receiver android:name=".Updater" android:exported="false"/>
     <service android:name=".Player" android:exported="false"/>
   </application>
 </manifest>

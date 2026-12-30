@@ -80,7 +80,7 @@ void js(NSString *code) {
 + (BOOL)allowed:(NSURL *)u picture:(BOOL)picture {
     NSString *h = u.host.lowercaseString;
     if (!h || ![u.scheme isEqualToString:@"https"] || u.port || u.user) return NO;
-    return picture ? [h hasSuffix:@".dzcdn.net"] || [h hasSuffix:@".deezer.com"] : [h isEqualToString:@"api.deezer.com"] || [h isEqualToString:@"lrclib.net"] || ([h isEqualToString:@"raw.githubusercontent.com"] && [u.path hasPrefix:@"/amejobo/runout/main/languages/"]);
+    return picture ? [h hasSuffix:@".dzcdn.net"] || [h hasSuffix:@".deezer.com"] : [h isEqualToString:@"api.deezer.com"] || [h isEqualToString:@"lrclib.net"] || ([h isEqualToString:@"raw.githubusercontent.com"] && [u.path hasPrefix:@"/amejobo/runout/main/languages/"]) || [u.absoluteString isEqualToString:@"https://api.github.com/repos/amejobo/runout/releases/latest"];
 }
 
 - (void)webView:(WKWebView *)w stopURLSchemeTask:(id<WKURLSchemeTask>)task { [open removeObject:task]; }
@@ -206,6 +206,7 @@ void js(NSString *code) {
     else if ([cmd isEqualToString:@"own"]) dispatch_async(back, ^{ [Store writeOwn:arg(1) text:arg(2) month:arg(3)]; });
     else if ([cmd isEqualToString:@"rescan"]) [self look:YES];
     else if ([cmd isEqualToString:@"tookPlays"]) [Store tookPlays:arg(1).longLongValue];
+    else if ([cmd isEqualToString:@"open"]) { if ([arg(1) hasPrefix:@"https://github.com/amejobo/runout/releases/"]) [UIApplication.sharedApplication openURL:[NSURL URLWithString:arg(1)] options:@{} completionHandler:nil]; }
     else if ([cmd isEqualToString:@"copy"]) UIPasteboard.generalPasteboard.string = arg(1);
     else if ([cmd isEqualToString:@"shareText"]) [self share:arg(1)];
     else if ([cmd isEqualToString:@"add"]) [self pick:NO];

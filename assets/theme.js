@@ -22,11 +22,26 @@ const THEME = (() => {
   }
   const LIGHT = { ...make('#eef3f1', '#f7c948'), sun: '#f7c948', wood: '#a9bbb9', ink: '#12262b', mute: '#48626a', acc: '#17656d', accd: '#f7c948', coral: '#c4392b' };
 
-  let T = { kind: 'runout', ...read('theme', {}) }, V = null;
+  // The look in app.css, for when high contrast has to start from it
+  const OURS = { light: false, bg: '#12262b', deep: '#0d1d21', card: '#1b343a', lift: '#274349', ink: '#f0f5f1', mute: '#a3baba', sun: '#f7c948', onsun: '#1c2413', acc: '#f7c948', accd: '#f7c948', coral: '#ff8a7a', wood: '#0a171a', wood2: '#2b4a50', line: '#1d383e', bar: '#3a5960', field: '#f0f5f1', fieldt: '#12262b', fieldm: '#4c6468', pl: '#0d1d21' };
+  function strong(v) {
+    const L = v.light, far = L ? '#000000' : '#ffffff', near = L ? '#ffffff' : '#000000', d = n => mix(v[n], near, .55), all = [d('bg'), d('card'), d('lift')];
+    return { ...v, bg: all[0], deep: d('deep'), card: all[1], lift: all[2], ink: far, mute: clear(mix(far, all[0], .18), all, 7.5, far), acc: clear(v.acc, all, 7, far), coral: clear(v.coral, all, 5, far), line: mix(all[0], far, .34), bar: mix(all[0], far, .5), field: L ? '#ffffff' : '#ffffff', fieldt: '#000000', fieldm: '#3a3a3a', pl: '#000000', accd: clear(v.accd, ['#5f5f5f'], 4.5, '#ffffff') };
+  }
+  const R = { size: 1, font: '', hc: false, ...read('reading', {}) };
+  function reading(o) {
+    Object.assign(R, o); if (o) keep('reading', R);
+    root.style.setProperty('--fs', R.font === 'dys' ? +(R.size * .9).toFixed(3) : R.size); root.style.setProperty('--fh', (1 + (R.size - 1) * .8).toFixed(3));
+    for (const [c, on] of [['big', R.size > 1], ['dys', R.font === 'dys'], ['clr', R.font === 'clr'], ['hc', R.hc]]) root.classList.toggle(c, on);
+  }
+  reading();
+
+  let T = { kind: 'runout', ...read('theme', {}) }, V = null, plain = null;
   function put(v) {
+    plain = v; keep('themeNow', v); if (R.hc) v = strong(v || OURS);
     const was = !!V?.light; V = v; root.classList.toggle('th', !!v); root.classList.toggle('light', !!v?.light);
     for (const n of NAMES) v ? root.style.setProperty('--' + n, v[n]) : root.style.removeProperty('--' + n);
-    keep('themeNow', v); if (document.readyState !== 'loading') { frame(); if (was !== !!v?.light && booted) render(); }
+    if (document.readyState !== 'loading') { frame(); if (was !== !!v?.light && booted) render(); }
   }
 
   // What's outside the page: the strips around it on a phone, the window's edge on a computer
@@ -59,8 +74,8 @@ const THEME = (() => {
   const subjectOf = () => { const a = T.al && ALBUMS.get(T.al); if (a) return [a.cover, a.name]; const s = cur(); return s ? [coverOf(s), s.al?.name || s.title] : null; };
   /** Called whenever the song changes. */
   async function follow() {
-    if (T.kind !== 'cover') return; const s = subjectOf(); if (!s) { if (!V) put(LIGHTorDark()); return; }
-    const k = s[0] + s[1] + !!T.light; if (k === following && V) return; following = k;
+    if (T.kind !== 'cover') return; const s = subjectOf(); if (!s) { if (!plain) put(LIGHTorDark()); return; }
+    const k = s[0] + s[1] + !!T.light; if (k === following && plain) return; following = k;
     const v = await ofCover(...s, !!T.light); if (following === k && T.kind === 'cover') { put(v); if ($('#sheet').dataset.kind === 'theme' && !$('#sheet').hidden) sheetNow(); }
   }
   const LIGHTorDark = () => T.light ? LIGHT : null;
@@ -73,8 +88,7 @@ const THEME = (() => {
   // Settings
   const SW = ['#101013', '#f0f5f1', '#d9503f', '#ef8f5b', '#f7c948', '#7fae62', '#2f7f86', '#3e5fa8', '#7b4b94', '#c94f7c', '#8fb8c9', '#e9dcc0'];
   const KINDS = { runout: 'Runout', light: 'Light', cover: 'Album cover', own: 'Your colors' };
-  const D = { bg: '#12262b', deep: '#0d1d21', lift: '#274349', ink: '#f0f5f1', mute: '#a3baba', sun: '#f7c948' };
-  const look = k => k === 'runout' ? D : k === 'light' ? LIGHT : k === 'own' ? make(T.bg || '#7b4b94', T.ac || '#f7c948') : T.kind === 'cover' && V || (subjectOf() && seen.get(subjectOf()[0] + (T.light ? '+' : ''))) || null;
+  const look = k => k === 'runout' ? OURS : k === 'light' ? LIGHT : k === 'own' ? make(T.bg || '#7b4b94', T.ac || '#f7c948') : T.kind === 'cover' && plain || (subjectOf() && seen.get(subjectOf()[0] + (T.light ? '+' : ''))) || null;
   function sheetNow() {
     const y = $('#sheet').dataset.kind === 'theme' ? $('#sheet').scrollTop : 0, a = T.al && ALBUMS.get(T.al);
     const card = k => { const v = look(k), s = v ? ['bg', 'deep', 'lift', 'ink', 'mute', 'sun'].map(n => `--${n}:${v[n]}`).join(';') : ''; return `<button class="thc ${k === T.kind ? 'on' : ''}" data-act="theme-set" data-k="${k}" aria-pressed="${k === T.kind}"><span class="thp ${v ? '' : 'any'}" style="${s}"><i></i><i></i><i></i><b></b></span><span>${KINDS[k]}</span></button>`; };
@@ -83,15 +97,24 @@ const THEME = (() => {
       : T.kind === 'own' ? `<div class="thx"><h3>Background</h3>${sws('bg', T.bg)}<h3>Accent</h3>${sws('ac', T.ac)}<p class="mute">Runout darkens or lightens these a little where text would be hard to read.</p></div>` : ''}`, 'theme');
     $('#sheet').scrollTop = y;
   }
+  const SIZES = [[1, 'Normal'], [1.15, 'Large'], [1.3, 'Larger'], [1.5, 'Largest']], FONTS = [['', 'Standard', 'Runout’s own letters.'], ['clr', 'Easy to tell apart', 'Made with low vision in mind: l, I and 1 look different.'], ['dys', 'For dyslexia', 'OpenDyslexic, with heavier bottoms and more room.']];
+  function readSheet() {
+    const y = $('#sheet').dataset.kind === 'reading' ? $('#sheet').scrollTop : 0;
+    sheet(`<div class="hd"><h2>Reading</h2></div><div class="disc">Text size</div><div class="szs">${SIZES.map(([v, n]) => `<button class="${v === R.size ? 'on' : ''}" data-act="read-size" data-v="${v}" aria-pressed="${v === R.size}" aria-label="${n}" style="font-size:${17 * v}px">Aa</button>`).join('')}</div><div class="disc">Letters</div><div class="fts">${FONTS.map(([v, n, d]) => `<button class="${v === R.font ? 'on' : ''}" data-act="read-font" data-v="${v}" aria-pressed="${v === R.font}" style="font-family:${v === 'dys' ? 'Dyslexic' : v === 'clr' ? 'Clear' : 'Text'}"><b>${n}</b><span class="mute">${d}</span></button>`).join('')}</div><label class="ck"><input type="checkbox" data-read="hc" ${R.hc ? 'checked' : ''}><span>High contrast<small class="mute">Darker or lighter backgrounds, stronger text and visible edges. Works with any theme.</small></span></label>`, 'reading');
+    $('#sheet').scrollTop = y;
+  }
+  const reread = o => { reading(o); render(); playerChanged(true); if (!$('#now').hidden) drawNow(); readSheet(); };
+  document.addEventListener('change', e => { if (e.target.dataset?.read) { reading({ hc: e.target.checked }); put(plain); reread({}); } });
   document.addEventListener('input', e => { const f = e.target.dataset?.thc; if (f) set({ [f]: e.target.value }); });
   document.addEventListener('change', e => { if (e.target.dataset?.thc) sheetNow(); });
   const acts = {
+    reading: readSheet, 'read-size': d => reread({ size: +d.v }), 'read-font': d => reread({ font: d.v }),
     themes: () => { sheetNow(); const s = subjectOf(); if (s && T.kind !== 'cover') ofCover(...s, !!T.light).then(() => $('#sheet').dataset.kind === 'theme' && !$('#sheet').hidden && sheetNow()); },
     'theme-set': d => { set({ kind: d.k, ...(d.k === 'own' && !T.bg ? { bg: '#7b4b94', ac: '#f7c948' } : {}) }); sheetNow(); },
     'theme-color': d => { set({ [d.f]: d.c }); sheetNow(); }, 'theme-light': d => { set({ light: d.v === '1' }); sheetNow(); }, 'theme-follow': () => { set({ al: '' }); sheetNow(); },
     'theme-pick': () => menu('<h2>Choose an album</h2>', shownAlbums().filter(a => !bad.has(a.cover)).sort(byName(a => a.name)).map(a => ['', a.name, () => { set({ al: a.k }); setTimeout(sheetNow); }]))
   };
-  return { acts, follow, make, apart, get kind() { return T.kind; }, get name() { return KINDS[T.kind]; }, get light() { return !!V?.light; }, get now() { return V; },
+  return { acts, follow, make, apart, get kind() { return T.kind; }, get name() { return KINDS[T.kind]; }, get light() { return !!V?.light; }, get now() { return V; }, get read() { return R.size === 1 && !R.font && !R.hc ? 'Standard' : 'Changed'; },
     /** The wash behind an album's page: dark under white text, pale under dark text. */
     wash: c => { if (!V?.light) return shade(c); c = hex(num(c)); for (let i = 0; i < 40 && light(c) < .52; i++) c = mix(c, '#ffffff', .07); return c; } };
 })();
