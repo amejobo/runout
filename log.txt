@@ -1,0 +1,28 @@
+Performing Streamed Install
+Success
+app.crate "1"
+data="app.crate"
+data="android.intent.category.LAUNCHER"
+ok   three songs 
+ok   full screen 1, reel: [38, 267] 
+ok     and the looks after it 
+ok   full screen 2, vinyl: [51, 200] 
+ok     and the looks after it 
+ok   full screen 3, md: [51, 183] 
+ok     and the looks after it 
+ok   full screen 4, pianoroll: [54, 183] 
+ok     and the looks after it 
+ok   full screen 5, cassette: [36, 233] 
+ok     and the looks after it 
+ok   full screen 6, reel: [40, 250] 
+ok     and the looks after it 
+ok   full screen 7, vinyl: [51, 200] 
+ok     and the looks after it 
+ok   full screen 8, md: [52, 183] 
+ok     and the looks after it 
+ok   full screen 9, pianoroll: [53, 183] 
+ok     and the looks after it 
+ok   full screen 10, cassette: [43, 233] 
+ok     and the looks after it 
+ok   nothing crashed 
+ALL PASSED

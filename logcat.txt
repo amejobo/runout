@@ -1,0 +1,100 @@
+12-30 06:28:16.027 D/AndroidRuntime(  337): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-30 06:28:16.035 I/AndroidRuntime(  337): Using default boot image
+12-30 06:28:16.036 I/AndroidRuntime(  337): Leaving lock profiling enabled
+12-30 06:28:33.592 I/AndroidRuntime(  964): VM exiting with result code 0, cleanup skipped.
+12-30 06:31:09.614 D/MediaGrants( 1624): Removed 0 media_grants for 0 user for app.crate. Reason: Mode changed: android:read_external_storage
+12-30 06:31:09.696 W/ziparchive( 5751): Unable to open '/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/base.dm': No such file or directory
+12-30 06:31:09.696 W/ziparchive( 5751): Unable to open '/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/base.dm': No such file or directory
+12-30 06:31:09.714 I/artd    ( 5751): Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10:11 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/base.apk --oat-fd=8 --oat-location=/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context-fds=11 --class-loader-context=PCL[]{PCL[/system/framework/android.test.base.jar]} --classpath-dir=/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:28 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:3.2,app-version-code:26,art-version:340818082
+12-30 06:31:09.714 I/artd    ( 5751): Opened FDs: 7:/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/base.apk 8:/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/oat/x86_64/base.odex.GHurxq.tmp 9:/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/oat/x86_64/base.vdex.ZSYFn2.tmp 10:/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/oat/x86_64/base.odex.swap.1749od.tmp 11:/system/framework/android.test.base.jar 
+12-30 06:31:09.800 W/dex2oat64( 5754): /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/base.apk --oat-fd=8 --oat-location=/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context-fds=11 --class-loader-context=PCL[]{PCL[/system/framework/android.test.base.jar]} --classpath-dir=/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:28 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:3.2,app-version-code:26,art-version:340818082
+12-30 06:31:09.800 I/dex2oat64( 5754): /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context-fds=11 --class-loader-context=PCL[]{PCL[/system/framework/android.test.base.jar]} --classpath-dir=/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:3.2,app-version-code:26,art-version:340818082
+12-30 06:31:09.974 I/ArtService(  521): Dexopt result: [packageName = app.crate] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=239, dex2oatCpuTimeMillis=90, sizeBytes=110372, sizeBeforeBytes=0}
+12-30 06:31:09.981 V/BackupManagerService(  521): [UserID:0] restoreAtInstall pkg=app.crate token=1 restoreSet=0
+12-30 06:31:10.083 D/CarrierSvcBindHelper( 1053): onPackageAdded: app.crate
+12-30 06:31:10.090 I/SdkSandboxManager(  521): No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='app.crate, mAppProcessToken='null'}
+12-30 06:31:10.105 I/SafetyLabelChangedBroadcastReceiver(  845): received broadcast packageName: app.crate, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-30 06:31:10.123 D/ImsResolver( 1053): maybeAddedImsService, packageName: app.crate
+12-30 06:31:10.145 D/CarrierSvcBindHelper( 1053): onPackageModified: app.crate
+12-30 06:31:10.154 D/ImsResolver( 1053): maybeAddedImsService, packageName: app.crate
+12-30 06:31:10.246 I/AiAiEcho( 1670): AppFetcherImplV2 updateApps package:[app.crate], userId:[0], reason:[package is added.].
+12-30 06:31:10.267 D/AppWidgetServiceImpl(  521): Provider info from ComponentInfo{app.crate/app.crate.NoteWidget} won't be persisted.
+12-30 06:31:10.388 I/AiAiEcho( 1670): AppFetcherImpl onPackageChanged app.crate.
+12-30 06:31:10.405 I/AiAiEcho( 1670): AppIndexer Package:[app.crate] UserProfile:[0] Enabled:[true].
+12-30 06:31:10.407 I/AiAiEcho( 1670): AppFetcherImplV2 updateApps package:[app.crate], userId:[0], reason:[package is updated.].
+12-30 06:31:10.680 I/ProximityAuth( 5011): [RecentAppsMediator] Package added: (user=UserHandle{0}) app.crate
+12-30 06:31:10.916 I/BlockstoreStorage( 5130): Clearing Blockstore Data for package app.crate [CONTEXT service_id=258 ]
+12-30 06:31:14.350 D/AndroidRuntime( 5845): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 06:31:14.354 I/AndroidRuntime( 5845): Using default boot image
+12-30 06:31:14.354 I/AndroidRuntime( 5845): Leaving lock profiling enabled
+12-30 06:31:14.451 D/AndroidRuntime( 5845): Calling main entry com.android.commands.monkey.Monkey
+12-30 06:31:14.451 W/Monkey  ( 5845): args: [-p, app.crate, -c, android.intent.category.LAUNCHER, 1]
+12-30 06:31:14.452 W/Monkey  ( 5845):  arg: "app.crate"
+12-30 06:31:14.452 W/Monkey  ( 5845): data="app.crate"
+12-30 06:31:14.483 V/SplashScreenExceptionList(  521): SplashScreen checking exception for package app.crate (target sdk:28) -> false
+12-30 06:31:14.486 I/ActivityTaskManager(  521): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=app.crate/.Main} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-30 06:31:14.495 V/WindowManagerShell(  839): Transition requested: android.os.BinderProxy@d196bbd TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=app.crate/.Main } baseActivity=ComponentInfo{app.crate/app.crate.Main} topActivity=ComponentInfo{app.crate/app.crate.Main} origActivity=null realActivity=ComponentInfo{app.crate/app.crate.Main} numActivities=1 lastActiveTime=188793 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@3d4a5b2} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{5b2f903 app.crate.Main} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 06:31:14.519 I/ActivityManager(  521): Start proc 5858:app.crate/u0a192 for next-top-activity {app.crate/app.crate.Main}
+12-30 06:31:14.598 I/app.crate( 5858): Using CollectorTypeCC GC.
+12-30 06:31:14.598 W/app.crate( 5858): Unexpected CPU variant for x86: x86_64.
+12-30 06:31:14.598 W/app.crate( 5858): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 06:31:14.604 D/CoreBackPreview(  521): Window{93c1fba u0 Splash Screen app.crate}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@17c7d86, mPriority=0, mIsAnimationCallback=false}
+12-30 06:31:14.620 E/app.crate( 5858): Not starting debugger since process cannot load the jdwp agent.
+12-30 06:31:14.721 I/AndroidRuntime( 5845): VM exiting with result code 0.
+12-30 06:31:14.838 V/WindowManager(  521): Sent Transition #7 createdAt=12-30 06:31:14.477 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=app.crate/.Main } baseActivity=ComponentInfo{app.crate/app.crate.Main} topActivity=ComponentInfo{app.crate/app.crate.Main} origActivity=null realActivity=ComponentInfo{app.crate/app.crate.Main} numActivities=1 lastActiveTime=188793 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{a4fd555 Task{8e2be98 #8 type=standard A=10192:app.crate}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{bbbeb6a app.crate.Main} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 06:31:14.838 V/WindowManager(  521):     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{a4fd555 Task{8e2be98 #8 type=standard A=10192:app.crate}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xce3e73f sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{eb9b85b Task{c34ab8f #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xf1980c9 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-30 06:31:14.900 D/nativeloader( 5858): Configuring clns-6 for other apk /data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/base.apk. target_sdk_version=28, uses_libraries=, library_path=/data/app/~~GVeWueIPcBEi9i-u7EcOYA==/app.crate-us-AhBDBpjxOwvDn8R1ECQ==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.crate
+12-30 06:31:14.910 V/GraphicsEnvironment( 5858): ANGLE GameManagerService for app.crate: false
+12-30 06:31:14.910 V/GraphicsEnvironment( 5858): app.crate is not listed in per-application setting
+12-30 06:31:15.006 W/app.crate( 5858): Entry not found
+12-30 06:31:15.180 I/cr_VariationsUtils( 5858): Failed reading seed file "/data/user/0/app.crate/app_webview/variations_seed_new"
+12-30 06:31:15.185 I/cr_VariationsUtils( 5858): Failed reading seed file "/data/user/0/app.crate/app_webview/variations_seed"
+12-30 06:31:15.293 I/ActivityManager(  521): Start proc 5896:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {app.crate/org.chromium.content.app.SandboxedProcessService0:0}
+12-30 06:31:15.541 E/chromium( 5858): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/app.crate/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-30 06:31:15.810 I/MediaSessionStack(  521): addSession to bottom of stack | record: app.crate/Runout (userId=0)
+12-30 06:31:15.854 D/CoreBackPreview(  521): Window{c5c515c u0 app.crate/app.crate.Main}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f12c5af, mPriority=0, mIsAnimationCallback=false}
+12-30 06:31:16.099 I/ActivityTaskManager(  521): Displayed app.crate/.Main for user 0: +1s620ms
+12-30 06:31:16.167 I/ImeTracker(  521): app.crate:762a0af6: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-30 06:31:16.168 I/ImeTracker(  521): app.crate:762a0af6: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 06:31:16.322 W/InputManager-JNI(  521): Input channel object '93c1fba Splash Screen app.crate (client)' was disposed without first being removed with the input manager!
+12-30 06:31:16.330 D/CoreBackPreview(  521): Window{93c1fba u0 Splash Screen app.crate EXITING}: Setting back callback null
+12-30 06:31:16.499 I/GoogleInputMethodService( 1509): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=app.crate fieldId=0 fieldName=null extras=null}, false)
+12-30 06:31:17.225 E/Runout  ( 5858): serve /favicon.ico
+12-30 06:31:17.225 E/Runout  ( 5858): java.io.FileNotFoundException: favicon.ico
+12-30 06:31:17.225 E/Runout  ( 5858): 	at android.content.res.AssetManager.nativeOpenAsset(Native Method)
+12-30 06:31:17.225 E/Runout  ( 5858): 	at android.content.res.AssetManager.open(AssetManager.java:904)
+12-30 06:31:17.225 E/Runout  ( 5858): 	at android.content.res.AssetManager.open(AssetManager.java:881)
+12-30 06:31:17.225 E/Runout  ( 5858): 	at app.crate.Main.serve(Main.java:163)
+12-30 06:31:17.225 E/Runout  ( 5858): 	at app.crate.Main.access$000(Main.java:28)
+12-30 06:31:17.225 E/Runout  ( 5858): 	at app.crate.Main$1.shouldInterceptRequest(Main.java:49)
+12-30 06:31:17.225 E/Runout  ( 5858): 	at I9.a(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:79)
+12-30 06:31:17.225 E/Runout  ( 5858): 	at org.chromium.android_webview.AwContentsBackgroundThreadClient.shouldInterceptRequestFromNative(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:15)
+12-30 06:31:18.895 I/MediaFocusControl(  521): requestAudioFocus() from uid/pid 10192/5858 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@4203fapp.crate.Player@9a99669 callingPack=app.crate req=1 flags=0x0 sdk=28
+12-30 06:31:18.916 I/MediaSessionStack(  521): onPlaybackStateChanged - Pushing session to top | record: app.crate/Runout (userId=0)
+12-30 06:31:18.918 D/MediaPlayerList( 1027): onActiveSessionsChanged: controller: app.crate
+12-30 06:31:18.919 I/MediaPlayerList( 1027): Adding wrapped media player: app.crate at key: 2
+12-30 06:31:18.920 D/MediaPlayerList( 1027): onActiveSessionsChanged: controller: app.crate
+12-30 06:31:18.922 I/ActivityManager(  521): Background started FGS: Allowed [callingPackage: app.crate; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=app.crate/.Player }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:28; callerTargetSdkVersion:28; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-30 06:31:18.924 I/MediaPlayerList( 1027): Adding wrapped media player: app.crate at key: 2
+12-30 06:31:18.938 D/MediaSessionService(  521): Media button session is changed to app.crate/Runout (userId=0)
+12-30 06:31:18.939 D/MediaPlayerList( 1027): onActiveSessionsChanged: controller: app.crate
+12-30 06:31:18.939 D/MediaPlayerList( 1027): onActiveSessionsChanged: controller: app.crate
+12-30 06:31:18.941 I/MediaPlayerList( 1027): onMediaKeyEventSessionChanged: token=app.crate
+12-30 06:31:18.942 D/MediaPlayerList( 1027): setActivePlayer(): setting player to app.crate
+12-30 06:31:18.942 I/MediaSessionService(  521): tempAllowlistTargetPkgIfPossible callingPackage:com.google.android.bluetooth targetPackage:app.crate reason:MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER [WIU] [FGS]
+12-30 06:31:18.956 I/MediaPlayerList( 1027): onMediaKeyEventSessionChanged: token=app.crate
+12-30 06:31:18.959 D/MediaPlayerList( 1027): setActivePlayer(): setting player to app.crate
+12-30 06:31:19.028 W/AudioMediaPlayerWrapper( 1027): onMetadataChanged(): app.crate tried to update with no new data
+12-30 06:31:19.030 W/AudioMediaPlayerWrapper( 1027): onMetadataChanged(): app.crate tried to update with no new data
+12-30 06:31:19.031 V/AudioMediaPlayerWrapper( 1027): onPlaybackStateChanged(): app.crate : PlaybackState {state=PLAYING(3), position=0, buffered position=0, speed=1.0, updated=193299, actions=823, custom actions=[], active item id=-1, error=null}
+12-30 06:31:19.031 V/AudioMediaPlayerWrapper( 1027): trySendMediaUpdate(): Metadata has been updated for app.crate
+12-30 06:31:19.041 V/AudioMediaPlayerWrapper( 1027): onPlaybackStateChanged(): app.crate : PlaybackState {state=PLAYING(3), position=0, buffered position=0, speed=1.0, updated=193299, actions=823, custom actions=[], active item id=-1, error=null}
+12-30 06:31:19.042 V/AudioMediaPlayerWrapper( 1027): trySendMediaUpdate(): Metadata has been updated for app.crate
+12-30 06:31:19.326 D/MediaResumeListener(  839): Checking for service component for app.crate
+12-30 06:31:43.788 I/app.crate( 5858): Background concurrent copying GC freed 38183(2084KB) AllocSpace objects, 19(888KB) LOS objects, 49% free, 2851KB/5703KB, paused 132us,16us total 231.272ms
+12-30 06:32:50.475 V/AudioMediaPlayerWrapper( 1027): trySendMediaUpdate(): Metadata has been updated for app.crate
+12-30 06:32:50.483 V/AudioMediaPlayerWrapper( 1027): trySendMediaUpdate(): Metadata has been updated for app.crate
+12-30 06:32:50.493 V/AudioMediaPlayerWrapper( 1027): onPlaybackStateChanged(): app.crate : PlaybackState {state=PLAYING(3), position=505, buffered position=0, speed=1.0, updated=284800, actions=823, custom actions=[], active item id=-1, error=null}
+12-30 06:32:50.494 V/AudioMediaPlayerWrapper( 1027): trySendMediaUpdate(): Metadata has been updated for app.crate
+12-30 06:32:50.495 V/AudioMediaPlayerWrapper( 1027): onPlaybackStateChanged(): app.crate : PlaybackState {state=PLAYING(3), position=505, buffered position=0, speed=1.0, updated=284800, actions=823, custom actions=[], active item id=-1, error=null}
+12-30 06:32:50.496 V/AudioMediaPlayerWrapper( 1027): trySendMediaUpdate(): Metadata has been updated for app.crate
